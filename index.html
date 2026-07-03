@@ -63,7 +63,7 @@
       --temp-x: 57px;
 
       /* Escala e Enquadramento do Vídeo do Player */
-      --video-scale: 1.0;
+      --video-scale: 0.58;
     }
 
     .painel-led {
@@ -181,13 +181,30 @@
     </video>
   </div>
 
-  <!-- Botão de Configurações (Atraente, mas sutil) -->
-  <button id="btnEngrenagem" class="fixed bottom-6 right-6 z-40 bg-zinc-900/80 text-white p-3.5 rounded-full border border-zinc-800 shadow-2xl hover:bg-zinc-800 transition-all active:scale-95 cursor-pointer opacity-35 hover:opacity-100" title="Configurações (Atalho: H)">
-    <svg class="w-6 h-6 animate-[spin_10s_linear_infinite]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-    </svg>
-  </button>
+  <!-- CONTROLES DE PALCO VJ (RESET SINCRONIZADO + CONFIGURAÇÕES) -->
+  <div class="fixed bottom-6 right-6 z-40 flex items-center gap-3">
+    <!-- Contador Regressivo VJ (Invisível por padrão) -->
+    <div id="countdownDisplay" class="bg-zinc-950/90 text-[#CC092F] font-mono font-bold px-4 py-2.5 rounded-xl border border-zinc-900 shadow-2xl opacity-0 transition-opacity duration-300 pointer-events-none text-xs uppercase tracking-widest">
+      SINAL EM 5s
+    </div>
+
+    <!-- Botão Reset de Palco -->
+    <button id="btnSincronizar" class="bg-zinc-900/80 text-white px-5 py-3.5 rounded-full border border-zinc-800 shadow-2xl hover:bg-zinc-800 transition-all active:scale-95 cursor-pointer opacity-35 hover:opacity-100 flex items-center gap-2 text-xs font-bold uppercase tracking-wider" title="Resetar e sincronizar início (Contagem de 5 segundos)">
+      <svg class="w-4 h-4 text-[#CC092F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+      RESET TRANSMISSÃO
+    </button>
+
+    <!-- Botão de Configurações (Atraente, mas sutil) -->
+    <button id="btnEngrenagem" class="bg-zinc-900/80 text-white p-3.5 rounded-full border border-zinc-800 shadow-2xl hover:bg-zinc-800 transition-all active:scale-95 cursor-pointer opacity-35 hover:opacity-100" title="Configurações (Atalho: H)">
+      <svg class="w-6 h-6 animate-[spin_10s_linear_infinite]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+    </button>
+  </div>
 
   <!-- PAINEL LATERAL DE CONTROLE -->
   <div id="painelControle" class="fixed top-0 right-0 h-screen w-[420px] bg-zinc-950/95 border-l border-zinc-900 shadow-[0_0_50px_rgba(0,0,0,0.8)] transform translate-x-full transition-transform duration-300 ease-out z-50 overflow-y-auto p-6 text-zinc-300 scrollbar-thin scrollbar-thumb-zinc-800">
@@ -698,9 +715,9 @@
       rgbColor: { r: 204, g: 9, b: 47 },
       pesoFonte: 500, // Medium (500) conforme solicitado
 
-      // Configuração do Player de Vídeo
-      videoScale: 100,
-      videoFit: 'contain', // Padrão 'contain' para fundir as bordas com o vermelho e evitar qualquer corte
+      // Escala e Enquadramento do Vídeo do Player
+      videoScale: 58, // Fixado em 58% conforme solicitado
+      videoFit: 'contain', // Travado em proporção inteira sem cortes (Contain)
 
       // Exibição de Camadas
       exibirData: true,
@@ -722,6 +739,8 @@
     let state = JSON.parse(JSON.stringify(defaultState));
     let painelAberto = false;
     let videoEngineTimer = null;
+    let countdownInterval = null;
+    let countdownTimer = null;
 
     // Conexão com o Banco de Dados IndexedDB para guardar fontes
     let db;
@@ -793,6 +812,45 @@
           });
         }
       }, 300);
+    }
+
+    // GATILHO INTELIGENTE DE RESET COM CRONÔMETRO REGRESSIVO DE 5s
+    function acionarSincronismoShow() {
+      // Limpa loops e contagens ativas para evitar conflito de sinal
+      if (videoEngineTimer) clearTimeout(videoEngineTimer);
+      if (countdownInterval) clearInterval(countdownInterval);
+      if (countdownTimer) clearTimeout(countdownTimer);
+
+      // Prepara o vídeo e limpa as transições para tela limpa
+      instVideo.pause();
+      instVideo.currentTime = 0;
+      videoContainer.style.opacity = '0';
+      
+      elementosCascata.forEach(item => {
+        document.getElementById(item.id).classList.remove('active');
+      });
+
+      const display = document.getElementById('countdownDisplay');
+      display.style.opacity = '1';
+      
+      let segundos = 5;
+      display.innerText = `SINAL EM ${segundos}s`;
+
+      // Contador de Segundo a Segundo na tela
+      countdownInterval = setInterval(() => {
+        segundos--;
+        if (segundos > 0) {
+          display.innerText = `SINAL EM ${segundos}s`;
+        } else {
+          clearInterval(countdownInterval);
+          display.style.opacity = '0';
+        }
+      }, 1000);
+
+      // Dispara o loop em exatos 5000ms
+      countdownTimer = setTimeout(() => {
+        executarLoopSinal();
+      }, 5000);
     }
 
     // Gatilho disparado imediatamente ao final dos 30s de vídeo
@@ -1035,6 +1093,9 @@
       document.getElementById('btnEngrenagem').onclick = function() {
         painelAberto ? fecharPainel() : abrirPainel();
       };
+
+      // Evento de clique para o gatilho de sinc de palco
+      document.getElementById('btnSincronizar').onclick = acionarSincronismoShow;
 
       document.getElementById('btnClosePainel').onclick = fecharPainel;
 
