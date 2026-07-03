@@ -36,6 +36,25 @@
         video::-webkit-media-controls {
             display: none !important;
         }
+        /* Estilização Premium dos Sliders de Range */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #CC092F;
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
     </style>
 </head>
 <body class="w-screen h-screen flex items-center justify-center relative bg-[#CC092F]">
@@ -67,6 +86,7 @@
             <div id="grupoGeral" class="grid grid-cols-[1fr_auto_1fr] items-center justify-center w-full max-w-[90%] mx-auto text-white text-center transition-all duration-300" style="transform: scale(1.25); opacity: 1;">
                 
                 <!-- Coluna Esquerda: Data (Sobe reto em trilho isolado) -->
+                <!-- STREAMING_CHUNK: Renderizando os blocos de data, relógio e temperatura com as variáveis inline unificadas -->
                 <div class="flex justify-end items-center pr-4">
                     <div id="itemData" class="slide-up-item text-custom text-[8vw] whitespace-nowrap" style="--sx: 0.8; --sy: 0.8; --op: 1; --tx-nudge: -57px;">
                         <span id="txtData">03/07</span>
@@ -106,7 +126,8 @@
             </button>
         </div>
 
-        <!-- PAINEL DE CALIBRAÇÃO LATERAL (ABRE COM "H" OU CLIQUE NA ENGRENAGEM) -->
+        <!-- PAINEL DE CALIBRAÇÃO LATERAL COMPLETO (RECONSTRUÇÃO FIEL DE ACORDO COM OS MOCKS) -->
+        <!-- STREAMING_CHUNK: Estruturando o menu de calibração avançada com todos os sliders e presets dos mocks -->
         <div id="panelVJ" class="fixed right-0 top-0 h-full w-96 bg-zinc-950/95 text-zinc-200 p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 z-50 border-l border-zinc-800 text-sm">
             <div class="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
                 <div>
@@ -117,17 +138,286 @@
             </div>
 
             <!-- TIMING DO LOOP -->
-            <div class="bg-zinc-900/50 p-4 rounded-xl mb-6 border border-zinc-800/60">
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
                 <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">⏱️ Configuração do Loop</h3>
                 <div>
                     <label class="flex justify-between text-xs text-zinc-400 mb-1">
-                        <span>Tempo do Relógio na Tela (segundos)</span>
+                        <span>Tempo do Relógio na Tela</span>
                         <span id="valTempoTela" class="font-mono text-rose-500 font-bold">15s</span>
                     </label>
                     <input type="range" id="tempoTela" min="5" max="60" value="15" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
                 </div>
             </div>
-            <p class="text-center text-[11px] text-zinc-600 mt-8">Pressione <kbd class="bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-400 font-mono">H</kbd> para abrir/fechar o menu.</p>
+
+            <!-- MODO DE POSICIONAMENTO -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">⚙️ Modo de Posicionamento</h3>
+                <div class="grid grid-cols-2 gap-2 mb-3">
+                    <button id="btnUnificado" class="bg-rose-600 text-white font-bold text-xs py-2 rounded-lg text-center transition-all">Grupo Unificado</button>
+                    <button id="btnLivre" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-400 font-bold text-xs py-2 rounded-lg text-center transition-all">Modo Livre (Arrastar)</button>
+                </div>
+                <p class="text-[10px] text-zinc-500 leading-tight">No Modo Livre, você pode arrastar os blocos de forma independente na tela utilizando o mouse/touch.</p>
+            </div>
+
+            <!-- GRUPO UNIFICADO GERAL -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">📦 Grupo Unificado Geral</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Largura do Grupo (Esticar)</span>
+                            <span id="valGrupoL" class="font-mono text-rose-500 font-bold">125%</span>
+                        </label>
+                        <input type="range" id="grupoL" min="50" max="200" value="125" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Altura do Grupo (Espichar)</span>
+                            <span id="valGrupoA" class="font-mono text-rose-500 font-bold">125%</span>
+                        </label>
+                        <input type="range" id="grupoA" min="50" max="200" value="125" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Opacidade do Grupo</span>
+                            <span id="valGrupoOp" class="font-mono text-rose-500 font-bold">100%</span>
+                        </label>
+                        <input type="range" id="grupoOp" min="0" max="100" value="100" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ELEMENTO: DATA -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">🗓️ Elemento: Data</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Largura (Esticar)</span>
+                            <span id="valDataL" class="font-mono text-rose-500 font-bold">80%</span>
+                        </label>
+                        <input type="range" id="dataL" min="20" max="200" value="80" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Altura (Espichar)</span>
+                            <span id="valDataA" class="font-mono text-rose-500 font-bold">80%</span>
+                        </label>
+                        <input type="range" id="dataA" min="20" max="200" value="80" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Opacidade</span>
+                            <span id="valDataOp" class="font-mono text-rose-500 font-bold">100%</span>
+                        </label>
+                        <input type="range" id="dataOp" min="0" max="100" value="100" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Deslocar Horizontal (Nudge)</span>
+                            <span id="valDataNudge" class="font-mono text-rose-500 font-bold">-57px</span>
+                        </label>
+                        <input type="range" id="dataNudge" min="-200" max="200" value="-57" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ELEMENTO: RELÓGIO (HORA) -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">⏰ Elemento: Relógio (Hora)</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Largura (Esticar)</span>
+                            <span id="valHoraL" class="font-mono text-rose-500 font-bold">130%</span>
+                        </label>
+                        <input type="range" id="horaL" min="20" max="200" value="130" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Altura (Espichar)</span>
+                            <span id="valHoraA" class="font-mono text-rose-500 font-bold">130%</span>
+                        </label>
+                        <input type="range" id="horaA" min="20" max="200" value="130" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Opacidade</span>
+                            <span id="valHoraOp" class="font-mono text-rose-500 font-bold">100%</span>
+                        </label>
+                        <input type="range" id="horaOp" min="0" max="100" value="100" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Deslocar Horizontal (Nudge)</span>
+                            <span id="valHoraNudge" class="font-mono text-rose-500 font-bold">0px</span>
+                        </label>
+                        <input type="range" id="horaNudge" min="-200" max="200" value="0" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ELEMENTO: DIVISORES -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">| Elemento: Divisores (|)</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Espessura (Largura)</span>
+                            <span id="valDivL" class="font-mono text-rose-500 font-bold">25%</span>
+                        </label>
+                        <input type="range" id="divL" min="5" max="100" value="25" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Altura (Espichar)</span>
+                            <span id="valDivA" class="font-mono text-rose-500 font-bold">57%</span>
+                        </label>
+                        <input type="range" id="divA" min="10" max="150" value="57" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Opacidade</span>
+                            <span id="valDivOp" class="font-mono text-rose-500 font-bold">100%</span>
+                        </label>
+                        <input type="range" id="divOp" min="0" max="100" value="100" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] text-zinc-500 mb-1">Deslocar Esquerdo</label>
+                            <input type="range" id="divNudgeL" min="-150" max="150" value="-45" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                            <span id="valDivNudgeL" class="text-[10px] text-rose-500 block text-center font-mono mt-0.5">-45px</span>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-zinc-500 mb-1">Deslocar Direito</label>
+                            <input type="range" id="divNudgeR" min="-150" max="150" value="45" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                            <span id="valDivNudgeR" class="text-[10px] text-rose-500 block text-center font-mono mt-0.5">45px</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ELEMENTO: CLIMA / TEMPERATURA -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">☀️ Elemento: Clima / Temperatura</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Largura (Esticar)</span>
+                            <span id="valClimaL" class="font-mono text-rose-500 font-bold">80%</span>
+                        </label>
+                        <input type="range" id="climaL" min="20" max="200" value="80" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Altura (Espichar)</span>
+                            <span id="valClimaA" class="font-mono text-rose-500 font-bold">80%</span>
+                        </label>
+                        <input type="range" id="climaA" min="20" max="200" value="80" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Opacidade</span>
+                            <span id="valClimaOp" class="font-mono text-rose-500 font-bold">100%</span>
+                        </label>
+                        <input type="range" id="climaOp" min="0" max="100" value="100" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Deslocar Temp</span>
+                            <span id="valClimaNudge" class="font-mono text-rose-500 font-bold">57px</span>
+                        </label>
+                        <input type="range" id="climaNudge" min="-200" max="200" value="57" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                </div>
+            </div>
+
+            <!-- CALIBRAÇÃO DE COR AVANÇADA -->
+            <!-- STREAMING_CHUNK: Acoplando o laboratório cromático e o gerenciamento de canais RGB -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">🎨 Calibração de Cor Avançada</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Modo Cromático</label>
+                        <select id="modoCromatico" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-2 py-1.5 focus:outline-none focus:border-rose-600 text-xs">
+                            <option value="custom">Painel Customizado</option>
+                            <option value="bradesco">Vermelho Bradesco Padrão</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Hexadecimal (HEX)</label>
+                        <input type="text" id="hexColor" value="#CC092F" class="w-full bg-zinc-950 text-white border border-zinc-800 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-rose-600 text-xs font-mono uppercase">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-0.5">
+                            <span>R (Vermelho)</span>
+                            <span id="valColorR" class="font-mono font-bold text-rose-500">204</span>
+                        </label>
+                        <input type="range" id="colorR" min="0" max="255" value="204" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-0.5">
+                            <span>G (Verde)</span>
+                            <span id="valColorG" class="font-mono font-bold text-green-500">9</span>
+                        </label>
+                        <input type="range" id="colorG" min="0" max="255" value="9" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-0.5">
+                            <span>B (Azul)</span>
+                            <span id="valColorB" class="font-mono font-bold text-blue-500">47</span>
+                        </label>
+                        <input type="range" id="colorB" min="0" max="255" value="47" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                </div>
+            </div>
+
+            <!-- FONTES DO SISTEMA -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-4 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">abc Fontes do Sistema</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Peso da Fonte</span>
+                            <span id="valFontWeight" class="font-mono text-rose-500 font-bold">500 (Medium)</span>
+                        </label>
+                        <input type="range" id="fontWeight" min="100" max="900" value="500" step="100" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                    </div>
+                </div>
+            </div>
+
+            <!-- OPÇÕES DE CAMADAS -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-6 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">👁️ Opções de Camadas</h3>
+                <div class="space-y-2.5 text-xs text-zinc-400">
+                    <label class="flex justify-between items-center cursor-pointer">
+                        <span>Exibir Data</span>
+                        <input type="checkbox" id="layerData" class="accent-rose-600 rounded" checked>
+                    </label>
+                    <label class="flex justify-between items-center cursor-pointer">
+                        <span>Exibir Divisores (|)</span>
+                        <input type="checkbox" id="layerDiv" class="accent-rose-600 rounded" checked>
+                    </label>
+                    <label class="flex justify-between items-center cursor-pointer">
+                        <span>Exibir Ícone do Clima (Solzinho)</span>
+                        <input type="checkbox" id="layerIcon" class="accent-rose-600 rounded">
+                    </label>
+                    <label class="flex justify-between items-center cursor-pointer">
+                        <span>Exibir Temperatura</span>
+                        <input type="checkbox" id="layerTemp" class="accent-rose-600 rounded" checked>
+                    </label>
+                    <label class="flex justify-between items-center cursor-pointer">
+                        <span>Exibir "C" no Celsius</span>
+                        <input type="checkbox" id="layerCelsius" class="accent-rose-600 rounded" checked>
+                    </label>
+                    <label class="flex justify-between items-center cursor-pointer">
+                        <span>Sincronizar Clima Real</span>
+                        <input type="checkbox" id="layerClimaReal" class="accent-rose-600 rounded" checked>
+                    </label>
+                </div>
+            </div>
+
+            <p class="text-center text-[11px] text-zinc-600 mt-8 pb-4">Pressione <kbd class="bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-400 font-mono">H</kbd> para fechar o menu.</p>
         </div>
     </div>
 
@@ -182,10 +472,50 @@
         btnEntrar.onclick = validarSenha;
         inputSenha.onkeydown = (e) => { if (e.key === 'Enter') validarSenha(); };
 
-        // Estados Operacionais da Transmissão do Estúdio
+        // Estados Operacionais da Transmissão (Unificados e com persistência de cache)
+        // STREAMING_CHUNK: Declarando as variáveis de estado operacionais da transmissão do estúdio
         let state = {
             tempoTela: parseInt(safeStorage.getItem('vj_tempoTela')) || 15,
-            fontWeight: 500
+            modoPosicionamento: safeStorage.getItem('vj_modoPosicionamento') || 'unificado',
+            
+            grupoL: parseInt(safeStorage.getItem('vj_grupoL')) || 125,
+            grupoA: parseInt(safeStorage.getItem('vj_grupoA')) || 125,
+            grupoOp: parseInt(safeStorage.getItem('vj_grupoOp')) || 100,
+
+            dataL: parseInt(safeStorage.getItem('vj_dataL')) || 80,
+            dataA: parseInt(safeStorage.getItem('vj_dataA')) || 80,
+            dataOp: parseInt(safeStorage.getItem('vj_dataOp')) || 100,
+            dataNudge: parseInt(safeStorage.getItem('vj_dataNudge')) || -57,
+
+            horaL: parseInt(safeStorage.getItem('vj_horaL')) || 130,
+            horaA: parseInt(safeStorage.getItem('vj_horaA')) || 130,
+            horaOp: parseInt(safeStorage.getItem('vj_horaOp')) || 100,
+            horaNudge: parseInt(safeStorage.getItem('vj_horaNudge')) || 0,
+
+            divL: parseInt(safeStorage.getItem('vj_divL')) || 25,
+            divA: parseInt(safeStorage.getItem('vj_divA')) || 57,
+            divOp: parseInt(safeStorage.getItem('vj_divOp')) || 100,
+            divNudgeL: parseInt(safeStorage.getItem('vj_divNudgeL')) || -45,
+            divNudgeR: parseInt(safeStorage.getItem('vj_divNudgeR')) || 45,
+
+            climaL: parseInt(safeStorage.getItem('vj_climaL')) || 80,
+            climaA: parseInt(safeStorage.getItem('vj_climaA')) || 80,
+            climaOp: parseInt(safeStorage.getItem('vj_climaOp')) || 100,
+            climaNudge: parseInt(safeStorage.getItem('vj_climaNudge')) || 57,
+
+            bgColor: safeStorage.getItem('vj_bgColor') || '#CC092F',
+            colorR: parseInt(safeStorage.getItem('vj_colorR')) || 204,
+            colorG: parseInt(safeStorage.getItem('vj_colorG')) || 9,
+            colorB: parseInt(safeStorage.getItem('vj_colorB')) || 47,
+
+            fontWeight: parseInt(safeStorage.getItem('vj_fontWeight')) || 500,
+
+            layerData: safeStorage.getItem('vj_layerData') !== 'false',
+            layerDiv: safeStorage.getItem('vj_layerDiv') !== 'false',
+            layerIcon: safeStorage.getItem('vj_layerIcon') === 'true',
+            layerTemp: safeStorage.getItem('vj_layerTemp') !== 'false',
+            layerCelsius: safeStorage.getItem('vj_layerCelsius') !== 'false',
+            layerClimaReal: safeStorage.getItem('vj_layerClimaReal') !== 'false'
         };
 
         const videoContainer = document.getElementById('videoContainer');
@@ -281,6 +611,7 @@
         }
 
         async function fetchWeatherOsasco() {
+            if (!state.layerClimaReal) return;
             try {
                 const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-23.5325&longitude=-46.7917&current_weather=true');
                 const data = await res.json();
@@ -298,23 +629,350 @@
         document.getElementById('closePanel').onclick = () => panelVJ.classList.add('translate-x-full');
         document.getElementById('openPanelBtn').onclick = () => panelVJ.classList.remove('translate-x-full');
 
-        const sliderTempo = document.getElementById('tempoTela');
-        const valTempoText = document.getElementById('valTempoTela');
-        
-        sliderTempo.oninput = (e) => {
-            state.tempoTela = parseInt(e.target.value);
-            valTempoText.textContent = state.tempoTela + 's';
-            safeStorage.setItem('vj_tempoTela', state.tempoTela);
+        // APLICAÇÃO DOS VALORES DO ESTADO NA TELA (EM TEMPO REAL)
+        // STREAMING_CHUNK: Atualizando as propriedades do CSS inline com base nos sliders dinâmicos
+        function applyState() {
+            // Grupo Geral
+            const grupoGeral = document.getElementById('grupoGeral');
+            grupoGeral.style.transform = `scaleX(${state.grupoL / 100}) scaleY(${state.grupoA / 100})`;
+            grupoGeral.style.opacity = state.grupoOp / 100;
+
+            // Elementos individuais
+            const itemData = document.getElementById('itemData');
+            itemData.style.setProperty('--sx', state.dataL / 100);
+            itemData.style.setProperty('--sy', state.dataA / 100);
+            itemData.style.setProperty('--op', state.dataOp / 100);
+            itemData.style.setProperty('--tx-nudge', `${state.dataNudge}px`);
+
+            const itemHora = document.getElementById('itemHora');
+            itemHora.style.setProperty('--sx', state.horaL / 100);
+            itemHora.style.setProperty('--sy', state.horaA / 100);
+            itemHora.style.setProperty('--op', state.horaOp / 100);
+            itemHora.style.setProperty('--tx-nudge', `${state.horaNudge}px`);
+
+            const itemDiv1 = document.getElementById('itemDiv1');
+            itemDiv1.style.setProperty('--sx', state.divL / 100);
+            itemDiv1.style.setProperty('--sy', state.divA / 100);
+            itemDiv1.style.setProperty('--op', state.divOp / 100);
+            itemDiv1.style.setProperty('--tx-nudge', `${state.divNudgeL}px`);
+
+            const itemDiv2 = document.getElementById('itemDiv2');
+            itemDiv2.style.setProperty('--sx', state.divL / 100);
+            itemDiv2.style.setProperty('--sy', state.divA / 100);
+            itemDiv2.style.setProperty('--op', state.divOp / 100);
+            itemDiv2.style.setProperty('--tx-nudge', `${state.divNudgeR}px`);
+
+            const itemClima = document.getElementById('itemClima');
+            itemClima.style.setProperty('--sx', state.climaL / 100);
+            itemClima.style.setProperty('--sy', state.climaA / 100);
+            itemClima.style.setProperty('--op', state.climaOp / 100);
+            itemClima.style.setProperty('--tx-nudge', `${state.climaNudge}px`);
+
+            // Peso da fonte
+            document.body.style.setProperty('--font-weight', state.fontWeight);
+
+            // Cores
+            document.body.style.backgroundColor = state.bgColor;
+            document.getElementById('videoContainer').style.backgroundColor = state.bgColor;
+            document.getElementById('ledDisplay').style.backgroundColor = state.bgColor;
+
+            // Camadas (Visibilidade)
+            document.getElementById('itemData').style.display = state.layerData ? 'block' : 'none';
+            document.getElementById('itemDiv1').style.display = state.layerDiv ? 'block' : 'none';
+            document.getElementById('itemDiv2').style.display = state.layerDiv ? 'block' : 'none';
+            document.getElementById('itemClima').style.display = state.layerTemp ? 'flex' : 'none';
+
+            // Atualização dos Inputs na Tela
+            document.getElementById('tempoTela').value = state.tempoTela;
+            document.getElementById('valTempoTela').textContent = state.tempoTela + 's';
+
+            document.getElementById('grupoL').value = state.grupoL;
+            document.getElementById('valGrupoL').textContent = state.grupoL + '%';
+            document.getElementById('grupoA').value = state.grupoA;
+            document.getElementById('valGrupoA').textContent = state.grupoA + '%';
+            document.getElementById('grupoOp').value = state.grupoOp;
+            document.getElementById('valGrupoOp').textContent = state.grupoOp + '%';
+
+            document.getElementById('dataL').value = state.dataL;
+            document.getElementById('valDataL').textContent = state.dataL + '%';
+            document.getElementById('dataA').value = state.dataA;
+            document.getElementById('valDataA').textContent = state.dataA + '%';
+            document.getElementById('dataOp').value = state.dataOp;
+            document.getElementById('valDataOp').textContent = state.dataOp + '%';
+            document.getElementById('dataNudge').value = state.dataNudge;
+            document.getElementById('valDataNudge').textContent = state.dataNudge + 'px';
+
+            document.getElementById('horaL').value = state.horaL;
+            document.getElementById('valHoraL').textContent = state.horaL + '%';
+            document.getElementById('horaA').value = state.horaA;
+            document.getElementById('valHoraA').textContent = state.horaA + '%';
+            document.getElementById('horaOp').value = state.horaOp;
+            document.getElementById('valHoraOp').textContent = state.horaOp + '%';
+            document.getElementById('horaNudge').value = state.horaNudge;
+            document.getElementById('valHoraNudge').textContent = state.horaNudge + 'px';
+
+            document.getElementById('divL').value = state.divL;
+            document.getElementById('valDivL').textContent = state.divL + '%';
+            document.getElementById('divA').value = state.divA;
+            document.getElementById('valDivA').textContent = state.divA + '%';
+            document.getElementById('divOp').value = state.divOp;
+            document.getElementById('valDivOp').textContent = state.divOp + '%';
+            document.getElementById('divNudgeL').value = state.divNudgeL;
+            document.getElementById('valDivNudgeL').textContent = state.divNudgeL + 'px';
+            document.getElementById('divNudgeR').value = state.divNudgeR;
+            document.getElementById('valDivNudgeR').textContent = state.divNudgeR + 'px';
+
+            document.getElementById('climaL').value = state.climaL;
+            document.getElementById('valClimaL').textContent = state.climaL + '%';
+            document.getElementById('climaA').value = state.climaA;
+            document.getElementById('valClimaA').textContent = state.climaA + '%';
+            document.getElementById('climaOp').value = state.climaOp;
+            document.getElementById('valClimaOp').textContent = state.climaOp + '%';
+            document.getElementById('climaNudge').value = state.climaNudge;
+            document.getElementById('valClimaNudge').textContent = state.climaNudge + 'px';
+
+            document.getElementById('hexColor').value = state.bgColor;
+            document.getElementById('colorR').value = state.colorR;
+            document.getElementById('valColorR').textContent = state.colorR;
+            document.getElementById('colorG').value = state.colorG;
+            document.getElementById('valColorG').textContent = state.colorG;
+            document.getElementById('colorB').value = state.colorB;
+            document.getElementById('valColorB').textContent = state.colorB;
+
+            document.getElementById('fontWeight').value = state.fontWeight;
+            document.getElementById('valFontWeight').textContent = state.fontWeight + (state.fontWeight === 500 ? ' (Medium)' : state.fontWeight === 700 ? ' (Bold)' : '');
+
+            document.getElementById('layerData').checked = state.layerData;
+            document.getElementById('layerDiv').checked = state.layerDiv;
+            document.getElementById('layerIcon').checked = state.layerIcon;
+            document.getElementById('layerTemp').checked = state.layerTemp;
+            document.getElementById('layerCelsius').checked = state.layerCelsius;
+            document.getElementById('layerClimaReal').checked = state.layerClimaReal;
+
+            // Sincronização dos botões de posicionamento
+            if (state.modoPosicionamento === 'unificado') {
+                btnUnificado.classList.add('bg-rose-600', 'text-white');
+                btnUnificado.classList.remove('bg-zinc-800', 'text-zinc-400');
+                btnLivre.classList.add('bg-zinc-800', 'text-zinc-400');
+                btnLivre.classList.remove('bg-rose-600', 'text-white');
+                desativarModoLivre();
+            } else {
+                btnLivre.classList.add('bg-rose-600', 'text-white');
+                btnLivre.classList.remove('bg-zinc-800', 'text-zinc-400');
+                btnUnificado.classList.add('bg-zinc-800', 'text-zinc-400');
+                btnUnificado.classList.remove('bg-rose-600', 'text-white');
+                ativarModoLivre();
+            }
+        }
+
+        // BINDING DE TODOS OS EVENTOS DE CALIBRAÇÃO (CATCH DE DADOS EM TEMPO REAL)
+        // STREAMING_CHUNK: Vinculando os escutadores de alteração de range para persistência em localStorage
+        const sliders = [
+            { id: 'tempoTela', key: 'tempoTela' },
+            { id: 'grupoL', key: 'grupoL' },
+            { id: 'grupoA', key: 'grupoA' },
+            { id: 'grupoOp', key: 'grupoOp' },
+            { id: 'dataL', key: 'dataL' },
+            { id: 'dataA', key: 'dataA' },
+            { id: 'dataOp', key: 'dataOp' },
+            { id: 'dataNudge', key: 'dataNudge' },
+            { id: 'horaL', key: 'horaL' },
+            { id: 'horaA', key: 'horaA' },
+            { id: 'horaOp', key: 'horaOp' },
+            { id: 'horaNudge', key: 'horaNudge' },
+            { id: 'divL', key: 'divL' },
+            { id: 'divA', key: 'divA' },
+            { id: 'divOp', key: 'divOp' },
+            { id: 'divNudgeL', key: 'divNudgeL' },
+            { id: 'divNudgeR', key: 'divNudgeR' },
+            { id: 'climaL', key: 'climaL' },
+            { id: 'climaA', key: 'climaA' },
+            { id: 'climaOp', key: 'climaOp' },
+            { id: 'climaNudge', key: 'climaNudge' },
+            { id: 'colorR', key: 'colorR' },
+            { id: 'colorG', key: 'colorG' },
+            { id: 'colorB', key: 'colorB' },
+            { id: 'fontWeight', key: 'fontWeight' }
+        ];
+
+        sliders.forEach(slider => {
+            document.getElementById(slider.id).oninput = (e) => {
+                state[slider.key] = parseInt(e.target.value);
+                safeStorage.setItem(`vj_${slider.key}`, state[slider.key]);
+                
+                // Sincronia de RGB para HEX
+                if (slider.key === 'colorR' || slider.key === 'colorG' || slider.key === 'colorB') {
+                    state.bgColor = rgbToHex(state.colorR, state.colorG, state.colorB);
+                    safeStorage.setItem('vj_bgColor', state.bgColor);
+                }
+
+                applyState();
+            };
+        });
+
+        // Eventos de Checkbox/Camadas
+        const checkboxes = [
+            { id: 'layerData', key: 'layerData' },
+            { id: 'layerDiv', key: 'layerDiv' },
+            { id: 'layerIcon', key: 'layerIcon' },
+            { id: 'layerTemp', key: 'layerTemp' },
+            { id: 'layerCelsius', key: 'layerCelsius' },
+            { id: 'layerClimaReal', key: 'layerClimaReal' }
+        ];
+
+        checkboxes.forEach(chk => {
+            document.getElementById(chk.id).onchange = (e) => {
+                state[chk.key] = e.target.checked;
+                safeStorage.setItem(`vj_${chk.key}`, state[chk.key]);
+                applyState();
+                if (chk.key === 'layerClimaReal') fetchWeatherOsasco();
+            };
+        });
+
+        // Entrada HEX direta
+        document.getElementById('hexColor').onchange = (e) => {
+            let hex = e.target.value.trim();
+            if (/^#[0-9A-F]{6}$/i.test(hex)) {
+                state.bgColor = hex;
+                const rgb = hexToRgb(hex);
+                state.colorR = rgb.r;
+                state.colorG = rgb.g;
+                state.colorB = rgb.b;
+
+                safeStorage.setItem('vj_bgColor', state.bgColor);
+                safeStorage.setItem('vj_colorR', state.colorR);
+                safeStorage.setItem('vj_colorG', state.colorG);
+                safeStorage.setItem('vj_colorB', state.colorB);
+                
+                applyState();
+            }
         };
 
-        sliderTempo.value = state.tempoTela;
-        valTempoText.textContent = state.tempoTela + 's';
-        
+        // Select de Modo Cromático
+        document.getElementById('modoCromatico').onchange = (e) => {
+            if (e.target.value === 'bradesco') {
+                state.bgColor = '#CC092F';
+                state.colorR = 204;
+                state.colorG = 9;
+                state.colorB = 47;
+
+                safeStorage.setItem('vj_bgColor', state.bgColor);
+                safeStorage.setItem('vj_colorR', state.colorR);
+                safeStorage.setItem('vj_colorG', state.colorG);
+                safeStorage.setItem('vj_colorB', state.colorB);
+                
+                applyState();
+            }
+        };
+
+        // Auxiliares de Cor
+        function rgbToHex(r, g, b) {
+            return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+        }
+        function hexToRgb(hex) {
+            let result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : null;
+        }
+
+        // LÓGICA DO MODO LIVRE (DRAG AND DROP)
+        // STREAMING_CHUNK: Programando a engine de drag and drop para o modo livre de estúdio
+        const btnUnificado = document.getElementById('btnUnificado');
+        const btnLivre = document.getElementById('btnLivre');
+
+        btnUnificado.onclick = () => {
+            state.modoPosicionamento = 'unificado';
+            safeStorage.setItem('vj_modoPosicionamento', 'unificado');
+            applyState();
+        };
+
+        btnLivre.onclick = () => {
+            state.modoPosicionamento = 'livre';
+            safeStorage.setItem('vj_modoPosicionamento', 'livre');
+            applyState();
+        };
+
+        let draggingElement = null;
+        let startX, startY;
+
+        function startDrag(e) {
+            if (state.modoPosicionamento !== 'livre') return;
+            draggingElement = e.currentTarget;
+            
+            // Suporte para mouse e touch
+            const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
+
+            startX = clientX - (parseInt(draggingElement.dataset.x) || 0);
+            startY = clientY - (parseInt(draggingElement.dataset.y) || 0);
+
+            document.addEventListener(e.type.startsWith('touch') ? 'touchmove' : 'mousemove', doDrag);
+            document.addEventListener(e.type.startsWith('touch') ? 'touchend' : 'mouseup', stopDrag);
+        }
+
+        function doDrag(e) {
+            if (!draggingElement) return;
+            const clientX = e.type.startsWith('touch') ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type.startsWith('touch') ? e.touches[0].clientY : e.clientY;
+
+            let x = clientX - startX;
+            let y = clientY - startY;
+
+            draggingElement.dataset.x = x;
+            draggingElement.dataset.y = y;
+            draggingElement.style.transform = `translate(${x}px, ${y}px) translateX(var(--tx-nudge, 0px)) scaleX(var(--sx, 1)) scaleY(var(--sy, 1))`;
+        }
+
+        function stopDrag(e) {
+            document.removeEventListener('mousemove', doDrag);
+            document.removeEventListener('mouseup', stopDrag);
+            document.removeEventListener('touchmove', doDrag);
+            document.removeEventListener('touchend', stopDrag);
+            
+            if (draggingElement) {
+                safeStorage.setItem(`vj_drag_${draggingElement.id}_x`, draggingElement.dataset.x);
+                safeStorage.setItem(`vj_drag_${draggingElement.id}_y`, draggingElement.dataset.y);
+            }
+            draggingElement = null;
+        }
+
+        function ativarModoLivre() {
+            animItems.forEach(item => {
+                const el = document.getElementById(item.id);
+                el.style.cursor = 'move';
+                
+                // Carrega posições salvas
+                const savedX = safeStorage.getItem(`vj_drag_${item.id}_x`) || '0';
+                const savedY = safeStorage.getItem(`vj_drag_${item.id}_y`) || '0';
+                el.dataset.x = savedX;
+                el.dataset.y = savedY;
+                
+                el.style.transform = `translate(${savedX}px, ${savedY}px) translateX(var(--tx-nudge, 0px)) scaleX(var(--sx, 1)) scaleY(var(--sy, 1))`;
+
+                el.addEventListener('mousedown', startDrag);
+                el.addEventListener('touchstart', startDrag);
+            });
+        }
+
+        function desativarModoLivre() {
+            animItems.forEach(item => {
+                const el = document.getElementById(item.id);
+                el.style.cursor = 'default';
+                el.style.transform = '';
+                el.removeEventListener('mousedown', startDrag);
+                el.removeEventListener('touchstart', startDrag);
+            });
+        }
+
+        // Executores Iniciais
         setInterval(updateClock, 1000);
         setInterval(fetchWeatherOsasco, 300000);
         updateClock();
+        applyState();
         fetchWeatherOsasco();
-
         checarAcesso();
     </script>
 </body>
