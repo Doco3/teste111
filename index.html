@@ -176,7 +176,7 @@
   <!-- CONTAINER 2: PLAYER DE VÍDEO INSTITUCIONAL (EM CIMA DO RELÓGIO COM FADE DIRETOR) -->
   <!-- O background desse container herda a mesma cor de fundo para transições 100% limpas -->
   <div id="videoContainer" class="absolute inset-0 w-full h-full z-10 transition-opacity duration-500 opacity-100 overflow-hidden" style="background-color: var(--bg-color);">
-    <video id="instVideo" class="w-full h-full transition-transform duration-100" style="object-fit: var(--video-fit, cover); transform: scale(var(--video-scale));" muted playsinline preload="auto">
+    <video id="instVideo" class="w-full h-full transition-transform duration-100 mx-auto" style="object-fit: var(--video-fit, contain); transform: scale(var(--video-scale));" muted playsinline preload="auto">
       <source src="bradesco_video_01.mp4" type="video/mp4">
     </video>
   </div>
@@ -220,8 +220,8 @@
         <div class="space-y-2">
           <label class="text-xs text-zinc-400 block">Modo de Enquadramento</label>
           <select id="selectVideoFit" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-[#CC092F] cursor-pointer">
-            <option value="cover" selected>Preencher Tela Inteira (Corta Bordas)</option>
-            <option value="contain">Manter Proporção Inteira (Sem Cortes)</option>
+            <option value="contain" selected>Manter Proporção Inteira (Sem Cortes)</option>
+            <option value="cover">Preencher Tela Inteira (Corta Bordas)</option>
           </select>
         </div>
 
@@ -231,10 +231,10 @@
             <span class="text-zinc-400">Escala / Zoom do Vídeo</span>
             <span id="valVideoScale" class="font-bold text-rose-500">100%</span>
           </div>
-          <input type="range" id="sliderVideoScale" class="w-full" min="50" max="150" value="100">
+          <input type="range" id="sliderVideoScale" class="w-full" min="20" max="150" value="100">
         </div>
         <p class="text-[10px] text-zinc-500 leading-relaxed">
-          Evite cortes indesejados da logo Bradesco no seu painel de LED ajustando o zoom e o modo de preenchimento.
+          Para telões de LED de proporções não usuais, o modo <strong>Manter Proporção (Contain)</strong> mescla as bordas do vídeo nativamente com o fundo do app, garantindo que a marca do Bradesco não sofra nenhum corte.
         </p>
       </div>
 
@@ -700,7 +700,7 @@
 
       // Configuração do Player de Vídeo
       videoScale: 100,
-      videoFit: 'cover',
+      videoFit: 'contain', // Padrão 'contain' para fundir as bordas com o vermelho e evitar qualquer corte
 
       // Exibição de Camadas
       exibirData: true,
