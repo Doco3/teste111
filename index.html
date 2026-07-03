@@ -17,21 +17,14 @@
       font-display: swap;
     }
 
-    @font-face {
-      font-family: 'Bradesco Sans';
-      src: url('fonte - BradescoSans-Regular.ttf') format('truetype');
-      font-weight: 500;
-      font-style: normal;
-      font-display: swap;
-    }
-
     body {
       font-family: 'Bradesco Sans', 'Inter', -apple-system, sans-serif;
       overflow: hidden;
-      background-color: #000;
+      background-color: var(--bg-color, #CC092F);
       margin: 0;
       padding: 0;
       user-select: none;
+      transition: background-color 0.15s ease;
     }
 
     :root {
@@ -61,13 +54,16 @@
       --scale-div-y: 0.57;
       --opacity-divisores: 1;
 
-      /* Desvios horizontais (micro-nudging das fotos) */
+      /* Desvios horizontais (micro-nudging de cada elemento) */
       --date-x: -57px;
       --div1-x: -45px;
       --time-x: 0px;
       --div2-x: 45px;
       --clima-icon-x: 0px;
       --temp-x: 57px;
+
+      /* Escala e Enquadramento do Vídeo do Player */
+      --video-scale: 1.0;
     }
 
     .painel-led {
@@ -76,16 +72,16 @@
       transition: background-color 0.15s ease;
     }
 
-    /* Animação Slide-up Sequencial Suave para cada Bloco */
+    /* SISTEMA DE CASCATA TRANSFORM SEPARADO (Imune a sobreposição de inline styles) */
     .slide-up-element {
       opacity: 0;
-      transform: translateY(60px);
+      transform: translate(var(--tx-nudge, 0px), 60px) scale(var(--sx-scale, 1), var(--sy-scale, 1));
       transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
     }
 
     .slide-up-element.active {
-      opacity: 1;
-      transform: translateY(0);
+      opacity: var(--element-op, 1);
+      transform: translate(var(--tx-nudge, 0px), 0px) scale(var(--sx-scale, 1), var(--sy-scale, 1));
     }
 
     /* Cursor de movimentação para VJ no Modo Livre */
@@ -125,18 +121,10 @@
     }
   </style>
 </head>
-<body class="w-screen h-screen flex items-center justify-center relative bg-black select-none">
+<body class="w-screen h-screen flex items-center justify-center relative select-none">
 
-  <!-- CONTAINER 1: PLAYER DE VÍDEO INSTITUCIONAL (NOME DO SEU VÍDEO CONFIGURADO!) -->
-  <div id="videoContainer" class="absolute inset-0 w-full h-full z-10 transition-opacity duration-500 opacity-100">
-    <!-- bradesco_video_01.mp4 carregado do seu repositório teste111 -->
-    <video id="instVideo" class="w-full h-full object-cover" muted playsinline preload="auto">
-      <source src="bradesco_video_01.mp4" type="video/mp4">
-    </video>
-  </div>
-
-  <!-- CONTAINER 2: PAINEL DE LED COM O RELÓGIO (SINAL DIGITAL) -->
-  <div id="painelLed" class="painel-led w-full h-full flex items-center justify-center absolute inset-0 opacity-0 z-0 transition-opacity duration-500 overflow-hidden">
+  <!-- CONTAINER 1: PAINEL DE LED COM O RELÓGIO (FICA SEMPRE ATIVO POR BAIXO PARA EVITAR FLASH PRETO) -->
+  <div id="painelLed" class="painel-led w-full h-full flex items-center justify-center absolute inset-0 opacity-100 z-0 overflow-hidden">
     
     <!-- Guias de Calibração Técnica (Ciano) - Visíveis apenas quando o menu estiver aberto -->
     <div id="guiasCalibracao" class="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-300 z-10">
@@ -150,26 +138,26 @@
       <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-10 text-[90px] leading-none tracking-tight">
         
         <!-- Coluna da Esquerda (Data) -->
-        <div id="colunaData" class="slide-up-element flex justify-end items-center transition-opacity" style="transform: translateX(var(--date-x)) scale(var(--scale-data-x), var(--scale-data-y)); transform-origin: right center; opacity: var(--opacity-data);">
+        <div id="colunaData" class="slide-up-element flex justify-end items-center transition-opacity" style="--tx-nudge: var(--date-x); --sx-scale: var(--scale-data-x); --sy-scale: var(--scale-data-y); --element-op: var(--opacity-data); transform-origin: right center;">
           <span id="dataText" class="whitespace-nowrap">03/07</span>
         </div>
 
         <!-- Coluna Central (Relógio com os Divisores) -->
         <div class="flex items-center gap-x-8">
           <!-- Divisor 1 -->
-          <span id="divisor1" class="slide-up-element select-none text-[0.85em] transition-opacity" style="transform: translateX(var(--div1-x)) scale(var(--scale-div-x), var(--scale-div-y)); opacity: var(--opacity-divisores);">|</span>
+          <span id="divisor1" class="slide-up-element select-none text-[0.85em] transition-opacity" style="--tx-nudge: var(--div1-x); --sx-scale: var(--scale-div-x); --sy-scale: var(--scale-div-y); --element-op: var(--opacity-divisores);">|</span>
           
           <!-- Relógio -->
-          <div id="colunaHora" class="slide-up-element flex items-center justify-center min-w-[2.6em] text-center" style="transform: translateX(var(--time-x)) scale(var(--scale-hora-x), var(--scale-hora-y)); opacity: var(--opacity-hora);">
+          <div id="colunaHora" class="slide-up-element flex items-center justify-center min-w-[2.6em] text-center" style="--tx-nudge: var(--time-x); --sx-scale: var(--scale-hora-x); --sy-scale: var(--scale-hora-y); --element-op: var(--opacity-hora);">
             <span id="horaText">10:09</span>
           </div>
           
           <!-- Divisor 2 -->
-          <span id="divisor2" class="slide-up-element select-none text-[0.85em] transition-opacity" style="transform: translateX(var(--div2-x)) scale(var(--scale-div-x), var(--scale-div-y)); opacity: var(--opacity-divisores);">|</span>
+          <span id="divisor2" class="slide-up-element select-none text-[0.85em] transition-opacity" style="--tx-nudge: var(--div2-x); --sx-scale: var(--scale-div-x); --sy-scale: var(--scale-div-y); --element-op: var(--opacity-divisores);">|</span>
         </div>
 
         <!-- Coluna da Direita (Clima/Temperatura) -->
-        <div id="colunaClima" class="slide-up-element flex justify-start items-center gap-x-3" style="transform: translateX(var(--temp-x)) scale(var(--scale-clima-x), var(--scale-clima-y)); transform-origin: left center; opacity: var(--opacity-clima);">
+        <div id="colunaClima" class="slide-up-element flex justify-start items-center gap-x-3" style="--tx-nudge: var(--temp-x); --sx-scale: var(--scale-clima-x); --sy-scale: var(--scale-clima-y); --element-op: var(--opacity-clima); transform-origin: left center;">
           <!-- Ícone do Clima (SVG) -->
           <div id="climaIconContainer" class="flex items-center justify-center" style="transform: translateX(var(--clima-icon-x));">
             <!-- Inserido dinamicamente pelo JS -->
@@ -183,6 +171,14 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- CONTAINER 2: PLAYER DE VÍDEO INSTITUCIONAL (EM CIMA DO RELÓGIO COM FADE DIRETOR) -->
+  <!-- O background desse container herda a mesma cor de fundo para transições 100% limpas -->
+  <div id="videoContainer" class="absolute inset-0 w-full h-full z-10 transition-opacity duration-500 opacity-100 overflow-hidden" style="background-color: var(--bg-color);">
+    <video id="instVideo" class="w-full h-full transition-transform duration-100" style="object-fit: var(--video-fit, cover); transform: scale(var(--video-scale));" muted playsinline preload="auto">
+      <source src="bradesco_video_01.mp4" type="video/mp4">
+    </video>
   </div>
 
   <!-- Botão de Configurações (Atraente, mas sutil) -->
@@ -214,6 +210,34 @@
 
     <div class="space-y-6">
       
+      <!-- Seção: Calibração de Tamanho e Enquadramento do Vídeo (Logo) -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>📺</span> Ajuste do Vídeo (Logo)
+        </h3>
+        
+        <!-- Enquadramento (Object-Fit) -->
+        <div class="space-y-2">
+          <label class="text-xs text-zinc-400 block">Modo de Enquadramento</label>
+          <select id="selectVideoFit" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-[#CC092F] cursor-pointer">
+            <option value="cover" selected>Preencher Tela Inteira (Corta Bordas)</option>
+            <option value="contain">Manter Proporção Inteira (Sem Cortes)</option>
+          </select>
+        </div>
+
+        <!-- Slider de Escala do Vídeo (Zoom) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Escala / Zoom do Vídeo</span>
+            <span id="valVideoScale" class="font-bold text-rose-500">100%</span>
+          </div>
+          <input type="range" id="sliderVideoScale" class="w-full" min="50" max="150" value="100">
+        </div>
+        <p class="text-[10px] text-zinc-500 leading-relaxed">
+          Evite cortes indesejados da logo Bradesco no seu painel de LED ajustando o zoom e o modo de preenchimento.
+        </p>
+      </div>
+
       <!-- Seção: Configuração do Loop de Vídeo -->
       <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
         <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -486,6 +510,27 @@
               <input type="range" id="sliderB" class="w-full accent-blue-600" min="0" max="255" value="47">
             </div>
           </div>
+
+          <!-- Sliders CMYK -->
+          <div class="space-y-2.5 border-t border-zinc-900/50 pt-3">
+            <span class="text-xs text-zinc-400 block font-bold">Canais CMYK (Impressão/Painel)</span>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono"><span>C (Ciano)</span><span id="valC">0%</span></div>
+              <input type="range" id="sliderC" class="w-full" min="0" max="100" value="0">
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono"><span>M (Magenta)</span><span id="valM">96%</span></div>
+              <input type="range" id="sliderM" class="w-full" min="0" max="100" value="96">
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono"><span>Y (Amarelo)</span><span id="valY">77%</span></div>
+              <input type="range" id="sliderY" class="w-full" min="0" max="100" value="77">
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono"><span>K (Preto)</span><span id="valK">20%</span></div>
+              <input type="range" id="sliderK" class="w-full" min="0" max="100" value="20">
+            </div>
+          </div>
         </div>
       </div>
 
@@ -613,7 +658,7 @@
       }
     };
 
-    // Configurações Padrão de Sinal (Calibrado de forma estável idêntica às suas capturas)
+    // Configurações Padrão de Sinal (Calibrado de forma estável idêntica às suas capturas de tela)
     const defaultState = {
       modoLivre: false,
       scaleGrupoX: 1.25,
@@ -651,7 +696,11 @@
       modoCor: 'custom',
       hexColor: '#CC092F',
       rgbColor: { r: 204, g: 9, b: 47 },
-      pesoFonte: 500, // Medium (500)
+      pesoFonte: 500, // Medium (500) conforme solicitado
+
+      // Configuração do Player de Vídeo
+      videoScale: 100,
+      videoFit: 'cover',
 
       // Exibição de Camadas
       exibirData: true,
@@ -665,7 +714,7 @@
       // Timing do Vídeo
       tempoTela: 15, // 15 segundos exibindo relógio antes do vídeo reiniciar
 
-      // Coordenadas geográficas exatas de Osasco, SP (Prédio Sede do Bradesco - Cidade de Deus)
+      // Coordenadas geográficas exatas de Osasco, SP (Matriz Bradesco - Cidade de Deus)
       lat: -23.5325,
       lon: -46.7917
     };
@@ -726,15 +775,12 @@
     ];
 
     function executarLoopSinal() {
-      // 1. Desliga o painel de LED com fade out
-      painelLed.style.opacity = '0';
-      
-      // Limpa as classes de animação de slide-up
+      // 1. Limpa as classes de animação de slide-up (Cascata)
       elementosCascata.forEach(item => {
         document.getElementById(item.id).classList.remove('active');
       });
 
-      // 2. Revela o vídeo institucional e dá play
+      // 2. Revela o vídeo institucional e dá play (Fade-in suave)
       setTimeout(() => {
         videoContainer.style.opacity = '1';
         instVideo.currentTime = 0;
@@ -746,30 +792,27 @@
             console.log("Clique na tela para destravar o play do navegador.");
           });
         }
-      }, 500);
+      }, 300);
     }
 
     // Gatilho disparado imediatamente ao final dos 30s de vídeo
     instVideo.onended = function() {
-      // 3. Esconde o vídeo com fade out
+      // 3. Esconde o vídeo com fade out suave para mostrar o relógio que está montado atrás dele
       videoContainer.style.opacity = '0';
 
       setTimeout(() => {
-        // 4. Revela o painel vermelho do relógio
-        painelLed.style.opacity = '1';
-
-        // 5. Aciona o efeito de cascata (slide-up sequencial elemento por elemento)
+        // 4. Aciona o efeito de cascata real (slide-up sequencial com delays de baixo para cima)
         elementosCascata.forEach(item => {
           setTimeout(() => {
             document.getElementById(item.id).classList.add('active');
           }, item.delay);
         });
 
-        // 6. Aguarda o tempo configurado (tempoTela) na tela antes de reiniciar o vídeo
+        // 5. Aguarda o tempo configurado (tempoTela) na tela antes de reiniciar o vídeo
         if (videoEngineTimer) clearTimeout(videoEngineTimer);
         videoEngineTimer = setTimeout(executarLoopSinal, state.tempoTela * 1000);
 
-      }, 400); // tempo de transição do fade
+      }, 100); // tempo curtíssimo para encaixe limpo do fade de transmissão
     };
 
     function salvarEstadoNoCache() {
@@ -789,6 +832,11 @@
     }
 
     function sincronizarControlesDom() {
+      // Sliders do Vídeo (Logo)
+      document.getElementById('selectVideoFit').value = state.videoFit;
+      document.getElementById('sliderVideoScale').value = state.videoScale;
+      document.getElementById('valVideoScale').innerText = state.videoScale + '%';
+
       // Slider do tempo do loop
       document.getElementById('sliderTempoTela').value = state.tempoTela;
       document.getElementById('valTempoTela').innerText = state.tempoTela + 's';
@@ -870,6 +918,17 @@
       document.getElementById('sliderB').value = state.rgbColor.b;
       document.getElementById('valB').innerText = state.rgbColor.b;
 
+      // Sliders CMYK
+      const cmyk = rgbToCmyk(state.rgbColor.r, state.rgbColor.g, state.rgbColor.b);
+      document.getElementById('sliderC').value = cmyk.c;
+      document.getElementById('valC').innerText = cmyk.c + '%';
+      document.getElementById('sliderM').value = cmyk.m;
+      document.getElementById('valM').innerText = cmyk.m + '%';
+      document.getElementById('sliderY').value = cmyk.y;
+      document.getElementById('valY').innerText = cmyk.y + '%';
+      document.getElementById('sliderK').value = cmyk.k;
+      document.getElementById('valK').innerText = cmyk.k + '%';
+
       // Peso da Fonte
       document.getElementById('sliderPesoFonte').value = state.pesoFonte;
       document.getElementById('valPesoFonte').innerText = getPesoLabel(state.pesoFonte);
@@ -918,7 +977,7 @@
       root.style.setProperty('--scale-clima-y', state.scaleClimaY / 100);
       root.style.setProperty('--opacity-clima', state.opacityClima / 100);
 
-      // Micro-nudging horizontal
+      // Micro-nudging horizontal (Tratado dentro do CSS da cascata)
       root.style.setProperty('--date-x', state.dateX + 'px');
       root.style.setProperty('--div1-x', state.div1X + 'px');
       root.style.setProperty('--time-x', state.timeX + 'px');
@@ -926,17 +985,23 @@
       root.style.setProperty('--clima-icon-x', state.climaIconX + 'px');
       root.style.setProperty('--temp-x', state.tempX + 'px');
 
+      // Escala e enquadramento do vídeo
+      root.style.setProperty('--video-scale', state.videoScale / 100);
+      root.style.setProperty('--video-fit', state.videoFit);
+
       // Peso de fonte
       root.style.setProperty('--font-weight', state.pesoFonte);
 
-      // Cor de fundo
+      // Cor de fundo unificada (Para que vídeo, body e display possuam o mesmo vermelho e impeçam o flash preto)
+      let activeColor = '#CC092F';
       if (state.modoCor === 'bradesco') {
-        root.style.setProperty('--bg-color', '#CC092F');
+        activeColor = '#CC092F';
       } else if (state.modoCor === 'preto') {
-        root.style.setProperty('--bg-color', '#000000');
+        activeColor = '#000000';
       } else {
-        root.style.setProperty('--bg-color', state.hexColor);
+        activeColor = state.hexColor;
       }
+      root.style.setProperty('--bg-color', activeColor);
 
       // Visibilidade das Camadas
       document.getElementById('colunaData').style.display = 'flex';
@@ -999,6 +1064,16 @@
       // Configuração de Timings
       setupSlider('sliderTempoTela', 'valTempoTela', 's', function(val) {
         state.tempoTela = val;
+      });
+
+      // Configuração de Zoom e Ajuste do Vídeo
+      document.getElementById('selectVideoFit').onchange = function(e) {
+        state.videoFit = e.target.value;
+        salvarEstadoNoCache();
+        aplicarEstadoNaTela();
+      };
+      setupSlider('sliderVideoScale', 'valVideoScale', '%', function(val) {
+        state.videoScale = val;
       });
 
       // Sliders do Grupo Geral
@@ -1187,6 +1262,107 @@
       container.innerHTML = svg;
     }
 
+    function configurarConversorCores() {
+      const hexInput = document.getElementById('inputHex');
+      const sliderR = document.getElementById('sliderR');
+      const sliderG = document.getElementById('sliderG');
+      const sliderB = document.getElementById('sliderB');
+
+      // Sliders CMYK
+      const sliderC = document.getElementById('sliderC');
+      const sliderM = document.getElementById('sliderM');
+      const sliderY = document.getElementById('sliderY');
+      const sliderK = document.getElementById('sliderK');
+
+      hexInput.onchange = function(e) {
+        let hex = e.target.value.trim();
+        if (!hex.startsWith('#')) hex = '#' + hex;
+        if (/^#[0-9A-F]{6}$/i.test(hex)) {
+          state.hexColor = hex;
+          const rgb = hexToRgb(hex);
+          state.rgbColor = rgb;
+          sincronizarControlesDom();
+          aplicarEstadoNaTela();
+          salvarEstadoNoCache();
+        }
+      };
+
+      function updateFromRgb() {
+        const r = parseInt(sliderR.value);
+        const g = parseInt(sliderG.value);
+        const b = parseInt(sliderB.value);
+        state.rgbColor = { r, g, b };
+        state.hexColor = rgbToHex(r, g, b);
+        sincronizarControlesDom();
+        aplicarEstadoNaTela();
+        salvarEstadoNoCache();
+      }
+
+      function updateFromCmyk() {
+        const c = parseInt(sliderC.value);
+        const m = parseInt(sliderM.value);
+        const y = parseInt(sliderY.value);
+        const k = parseInt(sliderK.value);
+        const rgb = cmykToRgb(c, m, y, k);
+        state.rgbColor = rgb;
+        state.hexColor = rgbToHex(rgb.r, rgb.g, rgb.b);
+        sincronizarControlesDom();
+        aplicarEstadoNaTela();
+        salvarEstadoNoCache();
+      }
+
+      sliderR.oninput = updateFromRgb;
+      sliderG.oninput = updateFromRgb;
+      sliderB.oninput = updateFromRgb;
+
+      sliderC.oninput = updateFromCmyk;
+      sliderM.oninput = updateFromCmyk;
+      sliderY.oninput = updateFromCmyk;
+      sliderK.oninput = updateFromCmyk;
+    }
+
+    function hexToRgb(hex) {
+      const bigint = parseInt(hex.replace('#', ''), 16);
+      return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+    }
+
+    // Conversão Matemática RGB para CMYK
+    function rgbToCmyk(r, g, b) {
+      let c = 1 - (r / 255);
+      let m = 1 - (g / 255);
+      let y = 1 - (b / 255);
+      let k = Math.min(c, m, y);
+
+      if (k === 1) {
+        return { c: 0, m: 0, y: 0, k: 100 };
+      }
+
+      c = Math.round(((c - k) / (1 - k)) * 100);
+      m = Math.round(((m - k) / (1 - k)) * 100);
+      y = Math.round(((y - k) / (1 - k)) * 100);
+      k = Math.round(k * 100);
+
+      return { c, m, y, k };
+    }
+
+    // Conversão Matemática CMYK para RGB
+    function cmykToRgb(c, m, y, k) {
+      c = c / 100;
+      m = m / 100;
+      y = y / 100;
+      k = k / 100;
+
+      const r = Math.round(255 * (1 - c) * (1 - k));
+      const g = Math.round(255 * (1 - m) * (1 - k));
+      const b = Math.round(255 * (1 - y) * (1 - k));
+
+      return { r, g, b };
+    }
+
     function configurarDragAndDrop() {
       let activeItem = null;
       let offset = { x: 0, y: 0 };
@@ -1237,50 +1413,6 @@
       grupoEl.addEventListener('touchstart', function(e) { startDrag(e, grupoEl); });
       window.addEventListener('touchmove', drag, { passive: false });
       window.addEventListener('touchend', stopDrag);
-    }
-
-    function configurarConversorCores() {
-      const hexInput = document.getElementById('inputHex');
-      const sliderR = document.getElementById('sliderR');
-      const sliderG = document.getElementById('sliderG');
-      const sliderB = document.getElementById('sliderB');
-
-      hexInput.onchange = function(e) {
-        let hex = e.target.value.trim();
-        if (!hex.startsWith('#')) hex = '#' + hex;
-        if (/^#[0-9A-F]{6}$/i.test(hex)) {
-          state.hexColor = hex;
-          const rgb = hexToRgb(hex);
-          state.rgbColor = rgb;
-          sincronizarControlesDom();
-          aplicarEstadoNaTela();
-          salvarEstadoNoCache();
-        }
-      };
-
-      function updateFromRgb() {
-        const r = parseInt(sliderR.value);
-        const g = parseInt(sliderG.value);
-        const b = parseInt(sliderB.value);
-        state.rgbColor = { r, g, b };
-        state.hexColor = rgbToHex(r, g, b);
-        sincronizarControlesDom();
-        aplicarEstadoNaTela();
-        salvarEstadoNoCache();
-      }
-
-      sliderR.oninput = updateFromRgb;
-      sliderG.oninput = updateFromRgb;
-      sliderB.oninput = updateFromRgb;
-    }
-
-    function hexToRgb(hex) {
-      const bigint = parseInt(hex.replace('#', ''), 16);
-      return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
-    }
-
-    function rgbToHex(r, g, b) {
-      return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
     }
 
     async function handleUploadFontes(e) {
