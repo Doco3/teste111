@@ -1,1572 +1,321 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Painel LED VJ Bradesco - Osasco (Com Vídeo)</title>
-  
-  <!-- Tailwind CSS para estilização de alto desempenho de sinal -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <style>
-    @font-face {
-      font-family: 'Bradesco Sans';
-      src: url('fonte - BradescoSans-Regular.ttf') format('truetype');
-      font-weight: 400;
-      font-style: normal;
-      font-display: swap;
-    }
-
-    body {
-      font-family: 'Bradesco Sans', 'Inter', -apple-system, sans-serif;
-      overflow: hidden;
-      background-color: var(--bg-color, #CC092F);
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      transition: background-color 0.15s ease;
-    }
-
-    :root {
-      --bg-color: #CC092F; /* Vermelho Bradesco Oficial PMS 186 */
-      --text-color: #FFFFFF;
-      --font-weight: 500; /* Inicializado em 500 (Medium) conforme solicitado */
-      
-      /* Escalas Gerais do Grupo */
-      --scale-grupo-x: 1.25;
-      --scale-grupo-y: 1.25;
-      --opacity-grupo: 1;
-      
-      /* Escalas individuais de proporção e opacidade */
-      --scale-data-x: 0.8;
-      --scale-data-y: 0.8;
-      --opacity-data: 1;
-
-      --scale-hora-x: 1.3;
-      --scale-hora-y: 1.3;
-      --opacity-hora: 1;
-
-      --scale-clima-x: 0.8;
-      --scale-clima-y: 0.8;
-      --opacity-clima: 1;
-
-      --scale-div-x: 0.25;
-      --scale-div-y: 0.57;
-      --opacity-divisores: 1;
-
-      /* Desvios horizontais (micro-nudging de cada elemento) */
-      --date-x: -57px;
-      --div1-x: -45px;
-      --time-x: 0px;
-      --div2-x: 45px;
-      --clima-icon-x: 0px;
-      --temp-x: 57px;
-
-      /* Escala e Enquadramento do Vídeo do Player */
-      --video-scale: 0.58;
-    }
-
-    .painel-led {
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      transition: background-color 0.15s ease;
-    }
-
-    /* SISTEMA DE CASCATA TRANSFORM SEPARADO (Imune a sobreposição de inline styles) */
-    .slide-up-element {
-      opacity: 0;
-      transform: translate(var(--tx-nudge, 0px), 60px) scale(var(--sx-scale, 1), var(--sy-scale, 1));
-      transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.65s ease;
-    }
-
-    .slide-up-element.active {
-      opacity: var(--element-op, 1);
-      transform: translate(var(--tx-nudge, 0px), 0px) scale(var(--sx-scale, 1), var(--sy-scale, 1));
-    }
-
-    /* Cursor de movimentação para VJ no Modo Livre */
-    .drag-item {
-      cursor: grab;
-    }
-    .drag-item:active {
-      cursor: grabbing;
-    }
-
-    /* Customização fina de sliders do painel de controle */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      background: #27272a;
-      height: 6px;
-      border-radius: 9999px;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #CC092F;
-      cursor: pointer;
-      border: 2px solid #ffffff;
-      transition: background 0.15s ease;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      background: #ff2b54;
-    }
-
-    /* Hack para ocultar barra de controles do player nativo */
-    video::-webkit-media-controls {
-      display: none !important;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel VJ - Bradesco</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @font-face {
+            font-family: 'BradescoSans';
+            src: url('fonte - BradescoSans-Regular.ttf') format('truetype');
+            font-weight: 400;
+            font-style: normal;
+        }
+        body {
+            font-family: 'BradescoSans', sans-serif;
+            background-color: #000;
+            overflow: hidden;
+            margin: 0;
+            user-select: none;
+        }
+        .text-custom {
+            font-weight: var(--font-weight, 500);
+        }
+        /* Animação Slide-up Sequencial Blindada em Linha Reta */
+        .slide-up-item {
+            opacity: 0;
+            /* O segredo: o translateX horizontal já fica fixo na base para o elemento subir reto */
+            transform: translateY(70px) translateX(var(--tx-nudge, 0px)) scaleX(var(--sx, 1)) scaleY(var(--sy, 1));
+            transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.75s ease;
+        }
+        .slide-up-item.active {
+            opacity: var(--op, 1);
+            transform: translateY(0) translateX(var(--tx-nudge, 0px)) scaleX(var(--sx, 1)) scaleY(var(--sy, 1));
+        }
+        video::-webkit-media-controls {
+            display: none !important;
+        }
+    </style>
 </head>
-<body class="w-screen h-screen flex items-center justify-center relative select-none">
+<body class="w-screen h-screen flex items-center justify-center relative bg-[#CC092F]">
 
-  <!-- CONTAINER 1: PAINEL DE LED COM O RELÓGIO (FICA SEMPRE ATIVO POR BAIXO PARA EVITAR FLASH PRETO) -->
-  <div id="painelLed" class="painel-led w-full h-full flex items-center justify-center absolute inset-0 opacity-100 z-0 overflow-hidden">
-    
-    <!-- Guias de Calibração Técnica (Ciano) - Visíveis apenas quando o menu estiver aberto -->
-    <div id="guiasCalibracao" class="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-300 z-10">
-      <div class="absolute left-1/2 top-0 bottom-0 w-[1px] bg-cyan-400 opacity-60"></div>
-      <div class="absolute top-1/2 left-0 right-0 h-[1px] bg-cyan-400 opacity-60"></div>
-      <div class="absolute top-1/2 left-1/2 w-4 h-4 border border-cyan-400 rounded-full transform -translate-x-1/2 -translate-y-1/2 opacity-80"></div>
+    <!-- TELA DE LOGIN PRIVADA (LAYER DE PROTEÇÃO) -->
+    <div id="gatekeeper" class="fixed inset-0 bg-zinc-950 flex flex-col items-center justify-center z-[100] transition-opacity duration-500 opacity-100">
+        <div class="w-80 p-6 bg-zinc-900 rounded-2xl border border-zinc-800 text-center shadow-2xl">
+            <div class="w-3 h-3 rounded-full bg-rose-600 mx-auto mb-3 animate-pulse"></div>
+            <h2 class="text-white font-bold tracking-wide uppercase text-sm mb-1">Acesso Restrito</h2>
+            <p class="text-xs text-zinc-500 mb-5">Painel VJ • Banco Bradesco S.A.</p>
+            <input type="password" id="inputSenha" placeholder="Digite a senha do painel" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-center text-white font-mono text-sm focus:outline-none focus:border-rose-600 mb-3 transition-colors">
+            <button id="btnEntrar" class="w-full bg-rose-600 hover:bg-rose-700 active:scale-[0.98] transition-all text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider">Desbloquear Sinal</button>
+            <p id="erroSenha" class="text-rose-500 text-[11px] mt-2 hidden">Senha incorreta. Verifique com a produção.</p>
+        </div>
     </div>
 
-    <!-- Container do Grupo (Centralizado com Grid de Tripla Coluna) -->
-    <div id="grupoElementos" class="absolute flex items-center justify-center transition-transform duration-100" style="transform: scale(var(--scale-grupo-x), var(--scale-grupo-y)); opacity: var(--opacity-grupo); font-weight: var(--font-weight);">
-      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-10 text-[90px] leading-none tracking-tight">
+    <!-- CONTEÚDO DO APP BLOQUEADO (REVELADO APÓS SENHA) -->
+    <div id="appContent" class="absolute inset-0 w-full h-full hidden opacity-0 transition-opacity duration-700">
         
-        <!-- Coluna da Esquerda (Data) -->
-        <div id="colunaData" class="slide-up-element flex justify-end items-center transition-opacity" style="--tx-nudge: var(--date-x); --sx-scale: var(--scale-data-x); --sy-scale: var(--scale-data-y); --element-op: var(--opacity-data); transform-origin: right center;">
-          <span id="dataText" class="whitespace-nowrap">03/07</span>
+        <!-- CONTAINER DO VÍDEO INSTITUCIONAL (EM ESTILO CONTAIN FIXO EM 58%) -->
+        <div id="videoContainer" class="absolute inset-0 w-full h-full z-10 transition-opacity duration-500 opacity-100 flex items-center justify-center bg-[#CC092F]">
+            <video id="instVideo" class="w-full h-full object-contain transition-transform duration-300" style="transform: scale(0.58);" muted playsinline preload="auto">
+                <source src="bradesco_video_01.mp4" type="video/mp4">
+            </video>
         </div>
 
-        <!-- Coluna Central (Relógio com os Divisores) -->
-        <div class="flex items-center gap-x-8">
-          <!-- Divisor 1 -->
-          <span id="divisor1" class="slide-up-element select-none text-[0.85em] transition-opacity" style="--tx-nudge: var(--div1-x); --sx-scale: var(--scale-div-x); --sy-scale: var(--scale-div-y); --element-op: var(--opacity-divisores);">|</span>
-          
-          <!-- Relógio -->
-          <div id="colunaHora" class="slide-up-element flex items-center justify-center min-w-[2.6em] text-center" style="--tx-nudge: var(--time-x); --sx-scale: var(--scale-hora-x); --sy-scale: var(--scale-hora-y); --element-op: var(--opacity-hora);">
-            <span id="horaText">10:09</span>
-          </div>
-          
-          <!-- Divisor 2 -->
-          <span id="divisor2" class="slide-up-element select-none text-[0.85em] transition-opacity" style="--tx-nudge: var(--div2-x); --sx-scale: var(--scale-div-x); --sy-scale: var(--scale-div-y); --element-op: var(--opacity-divisores);">|</span>
+        <!-- CONTAINER DO RELÓGIO DIGITAL INLINE (ATRAZ DO VÍDEO COM FUNDO INTEGRADO) -->
+        <div id="ledDisplay" class="absolute inset-0 w-full h-full flex items-center justify-center z-0 bg-[#CC092F]">
+            <div id="grupoGeral" class="grid grid-cols-[1fr_auto_1fr] items-center justify-center w-full max-w-[90%] mx-auto text-white text-center transition-all duration-300" style="transform: scale(1.25); opacity: 1;">
+                
+                <!-- Coluna Esquerda: Data (Sobe reto em trilho isolado) -->
+                <div class="flex justify-end items-center pr-4">
+                    <div id="itemData" class="slide-up-item text-custom text-[8vw] whitespace-nowrap" style="--sx: 0.8; --sy: 0.8; --op: 1; --tx-nudge: -57px;">
+                        <span id="txtData">03/07</span>
+                    </div>
+                </div>
+
+                <!-- Coluna Central: Hora + Divisores Fixos (Sobem retos) -->
+                <div class="flex items-center justify-center gap-6">
+                    <span id="itemDiv1" class="slide-up-item text-[6vw] font-light text-custom" style="--sx: 0.25; --sy: 0.57; --op: 1; --tx-nudge: -45px;">|</span>
+                    <div id="itemHora" class="slide-up-item text-custom text-[11vw] tracking-tight whitespace-nowrap" style="--sx: 1.3; --sy: 1.3; --op: 1; --tx-nudge: 0px;">
+                        <span id="txtHora">10:09</span>
+                    </div>
+                    <span id="itemDiv2" class="slide-up-item text-[6vw] font-light text-custom" style="--sx: 0.25; --sy: 0.57; --op: 1; --tx-nudge: 45px;">|</span>
+                </div>
+
+                <!-- Coluna Direita: Clima (Sobe reto) -->
+                <div class="flex justify-start items-center pl-4">
+                    <div id="itemClima" class="slide-up-item text-custom text-[8vw] flex items-center whitespace-nowrap" style="--sx: 0.8; --sy: 0.8; --op: 1; --tx-nudge: 57px;">
+                        <span id="txtTemp">21</span><span class="inline-block align-super text-[0.92em] -ml-1">°C</span>
+                    </div>
+                </div>
+
+            </div>
         </div>
 
-        <!-- Coluna da Direita (Clima/Temperatura) -->
-        <div id="colunaClima" class="slide-up-element flex justify-start items-center gap-x-3" style="--tx-nudge: var(--temp-x); --sx-scale: var(--scale-clima-x); --sy-scale: var(--scale-clima-y); --element-op: var(--opacity-clima); transform-origin: left center;">
-          <!-- Ícone do Clima (SVG) -->
-          <div id="climaIconContainer" class="flex items-center justify-center" style="transform: translateX(var(--clima-icon-x));">
-            <!-- Inserido dinamicamente pelo JS -->
-          </div>
-          <!-- Temperatura -->
-          <span id="tempText" class="whitespace-nowrap flex items-baseline">
-            21<span id="tempSufixo" class="text-[0.92em] -ml-1 align-super">°C</span>
-          </span>
+        <!-- BARRA OPERACIONAL SUTIL DO RODAPÉ (RESET VJ + CONFIGS SECRETA) -->
+        <div class="absolute bottom-4 left-4 z-50 flex items-center gap-3">
+            <button id="btnResetVJ" class="bg-black/40 hover:bg-black/60 active:scale-95 transition-all text-[11px] text-zinc-300 hover:text-white px-3 py-1.5 rounded-lg border border-zinc-800/80 uppercase font-bold tracking-wider">
+                Reset Transmissão
+            </button>
+            <div id="countdownDisplay" class="bg-rose-950/80 border border-rose-800/50 px-2.5 py-1.5 rounded-lg text-rose-400 font-mono font-bold text-[11px] uppercase hidden">
+                Sinal em: <span id="countdownSeconds">5s</span>
+            </div>
+            <!-- Ícone de Engrenagem Discreta para abrir Configurações -->
+            <button id="openPanelBtn" class="text-zinc-600 hover:text-zinc-400 transition-colors p-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            </button>
         </div>
 
-      </div>
+        <!-- PAINEL DE CALIBRAÇÃO LATERAL (ABRE COM "H" OU CLIQUE NA ENGRENAGEM) -->
+        <div id="panelVJ" class="fixed right-0 top-0 h-full w-96 bg-zinc-950/95 text-zinc-200 p-6 shadow-2xl overflow-y-auto transform translate-x-full transition-transform duration-300 z-50 border-l border-zinc-800 text-sm">
+            <div class="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
+                <div>
+                    <h2 class="font-bold text-base tracking-wide text-white uppercase">Calibração de Sinal</h2>
+                    <p class="text-xs text-zinc-500">PROJETO OPERACIONAL - OSASCO</p>
+                </div>
+                <button id="closePanel" class="text-zinc-400 hover:text-white text-xl">&times;</button>
+            </div>
+
+            <!-- TIMING DO LOOP -->
+            <div class="bg-zinc-900/50 p-4 rounded-xl mb-6 border border-zinc-800/60">
+                <h3 class="font-semibold text-zinc-300 mb-3 flex items-center gap-2">⏱️ Configuração do Loop</h3>
+                <div>
+                    <label class="flex justify-between text-xs text-zinc-400 mb-1">
+                        <span>Tempo do Relógio na Tela (segundos)</span>
+                        <span id="valTempoTela" class="font-mono text-rose-500 font-bold">15s</span>
+                    </label>
+                    <input type="range" id="tempoTela" min="5" max="60" value="15" class="w-full accent-rose-600 bg-zinc-800 h-1 rounded">
+                </div>
+            </div>
+            <p class="text-center text-[11px] text-zinc-600 mt-8">Pressione <kbd class="bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-400 font-mono">H</kbd> para abrir/fechar o menu.</p>
+        </div>
     </div>
 
-  </div>
-
-  <!-- CONTAINER 2: PLAYER DE VÍDEO INSTITUCIONAL (EM CIMA DO RELÓGIO COM FADE DIRETOR) -->
-  <!-- O background desse container herda a mesma cor de fundo para transições 100% limpas -->
-  <div id="videoContainer" class="absolute inset-0 w-full h-full z-10 transition-opacity duration-500 opacity-100 overflow-hidden" style="background-color: var(--bg-color);">
-    <video id="instVideo" class="w-full h-full transition-transform duration-100 mx-auto" style="object-fit: var(--video-fit, contain); transform: scale(var(--video-scale));" muted playsinline preload="auto">
-      <source src="bradesco_video_01.mp4" type="video/mp4">
-    </video>
-  </div>
-
-  <!-- CONTROLES DE PALCO VJ (RESET SINCRONIZADO + CONFIGURAÇÕES) -->
-  <div class="fixed bottom-6 right-6 z-40 flex items-center gap-3">
-    <!-- Contador Regressivo VJ (Invisível por padrão) -->
-    <div id="countdownDisplay" class="bg-zinc-950/90 text-[#CC092F] font-mono font-bold px-4 py-2.5 rounded-xl border border-zinc-900 shadow-2xl opacity-0 transition-opacity duration-300 pointer-events-none text-xs uppercase tracking-widest">
-      SINAL EM 5s
-    </div>
-
-    <!-- Botão Reset de Palco -->
-    <button id="btnSincronizar" class="bg-zinc-900/80 text-white px-5 py-3.5 rounded-full border border-zinc-800 shadow-2xl hover:bg-zinc-800 transition-all active:scale-95 cursor-pointer opacity-35 hover:opacity-100 flex items-center gap-2 text-xs font-bold uppercase tracking-wider" title="Resetar e sincronizar início (Contagem de 5 segundos)">
-      <svg class="w-4 h-4 text-[#CC092F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-      </svg>
-      RESET TRANSMISSÃO
-    </button>
-
-    <!-- Botão de Configurações (Atraente, mas sutil) -->
-    <button id="btnEngrenagem" class="bg-zinc-900/80 text-white p-3.5 rounded-full border border-zinc-800 shadow-2xl hover:bg-zinc-800 transition-all active:scale-95 cursor-pointer opacity-35 hover:opacity-100" title="Configurações (Atalho: H)">
-      <svg class="w-6 h-6 animate-[spin_10s_linear_infinite]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-      </svg>
-    </button>
-  </div>
-
-  <!-- PAINEL LATERAL DE CONTROLE -->
-  <div id="painelControle" class="fixed top-0 right-0 h-screen w-[420px] bg-zinc-950/95 border-l border-zinc-900 shadow-[0_0_50px_rgba(0,0,0,0.8)] transform translate-x-full transition-transform duration-300 ease-out z-50 overflow-y-auto p-6 text-zinc-300 scrollbar-thin scrollbar-thumb-zinc-800">
-    
-    <!-- Cabeçalho do Painel -->
-    <div class="flex items-center justify-between border-b border-zinc-900 pb-4 mb-6">
-      <div class="flex items-center gap-3">
-        <div class="w-2 h-8 bg-[#CC092F] rounded-full"></div>
-        <div>
-          <h2 class="text-lg font-bold text-white tracking-wide">CALIBRAÇÃO DE SINAL</h2>
-          <p class="text-xs text-zinc-500">Painel VJ • Banco Bradesco S.A.</p>
-        </div>
-      </div>
-      <button id="btnClosePainel" class="text-zinc-500 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-zinc-900 cursor-pointer">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
-      </button>
-    </div>
-
-    <div class="space-y-6">
-      
-      <!-- Seção: Calibração de Tamanho e Enquadramento do Vídeo (Logo) -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>📺</span> Ajuste do Vídeo (Logo)
-        </h3>
-        
-        <!-- Enquadramento (Object-Fit) -->
-        <div class="space-y-2">
-          <label class="text-xs text-zinc-400 block">Modo de Enquadramento</label>
-          <select id="selectVideoFit" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-[#CC092F] cursor-pointer">
-            <option value="contain" selected>Manter Proporção Inteira (Sem Cortes)</option>
-            <option value="cover">Preencher Tela Inteira (Corta Bordas)</option>
-          </select>
-        </div>
-
-        <!-- Slider de Escala do Vídeo (Zoom) -->
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Escala / Zoom do Vídeo</span>
-            <span id="valVideoScale" class="font-bold text-rose-500">100%</span>
-          </div>
-          <input type="range" id="sliderVideoScale" class="w-full" min="20" max="150" value="100">
-        </div>
-        <p class="text-[10px] text-zinc-500 leading-relaxed">
-          Para telões de LED de proporções não usuais, o modo <strong>Manter Proporção (Contain)</strong> mescla as bordas do vídeo nativamente com o fundo do app, garantindo que a marca do Bradesco não sofra nenhum corte.
-        </p>
-      </div>
-
-      <!-- Seção: Configuração do Loop de Vídeo -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>🎬</span> Configurações da Transmissão
-        </h3>
-        
-        <!-- Tempo de Relógio na Tela -->
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Tempo de Relógio na Tela</span>
-            <span id="valTempoTela" class="font-bold text-rose-500">15s</span>
-          </div>
-          <input type="range" id="sliderTempoTela" class="w-full" min="5" max="60" value="15">
-        </div>
-        <p class="text-[10px] text-zinc-500 leading-relaxed">
-          Determina por quantos segundos as informações (data, hora e clima) ficam estáticas na tela antes de sumirem e reiniciarem o vídeo institucional.
-        </p>
-      </div>
-
-      <!-- Seção: Modo de Posicionamento -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
-          <span>⚙|</span> Modo de Posicionamento
-        </h3>
-        
-        <div class="flex items-center justify-between p-1 bg-zinc-950 rounded-lg border border-zinc-900">
-          <button id="btnModoAgrupado" class="flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer bg-[#CC092F] text-white shadow-lg">
-            Grupo Unificado
-          </button>
-          <button id="btnModoLivre" class="flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-zinc-400 hover:text-white">
-            Modo Livre (Arrastar)
-          </button>
-        </div>
-      </div>
-
-      <!-- Seção: Tamanhos e Opacidade do Grupo Geral -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>📦</span> Grupo Unificado Geral
-        </h3>
-        
-        <!-- Largura do Grupo -->
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Largura do Grupo (Esticar)</span>
-            <span id="valLarguraGrupo" class="font-bold text-white">125%</span>
-          </div>
-          <input type="range" id="sliderLarguraGrupo" class="w-full" min="30" max="250" value="125">
-        </div>
-
-        <!-- Altura do Grupo -->
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Altura do Grupo (Espichar)</span>
-            <span id="valAlturaGrupo" class="font-bold text-white">125%</span>
-          </div>
-          <input type="range" id="sliderAlturaGrupo" class="w-full" min="30" max="250" value="125">
-        </div>
-
-        <!-- Opacidade Geral do Grupo -->
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Opacidade do Grupo</span>
-            <span id="valOpacityGrupo" class="font-bold text-white">100%</span>
-          </div>
-          <input type="range" id="sliderOpacityGrupo" class="w-full" min="0" max="100" value="100">
-        </div>
-      </div>
-
-      <!-- Seção: Calibração Fina - DATA -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>📅</span> Elemento: Data
-        </h3>
-        
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Largura (Esticar)</span>
-            <span id="valLarguraData" class="font-bold text-white">80%</span>
-          </div>
-          <input type="range" id="sliderLarguraData" class="w-full" min="30" max="200" value="80">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Altura (Espichar)</span>
-            <span id="valAlturaData" class="font-bold text-white">80%</span>
-          </div>
-          <input type="range" id="sliderAlturaData" class="w-full" min="30" max="200" value="80">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Opacidade</span>
-            <span id="valOpacityData" class="font-bold text-white">100%</span>
-          </div>
-          <input type="range" id="sliderOpacityData" class="w-full" min="0" max="100" value="100">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Deslocar Horizontal (Nudge)</span>
-            <span id="valNudgeDate" class="font-bold text-white">-57px</span>
-          </div>
-          <input type="range" id="sliderNudgeDate" class="w-full" min="-150" max="150" value="-57">
-        </div>
-      </div>
-
-      <!-- Seção: Calibração Fina - RELÓGIO -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>⏰</span> Elemento: Relógio (Hora)
-        </h3>
-        
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Largura (Esticar)</span>
-            <span id="valLarguraHora" class="font-bold text-white">130%</span>
-          </div>
-          <input type="range" id="sliderLarguraHora" class="w-full" min="30" max="200" value="130">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Altura (Espichar)</span>
-            <span id="valAlturaHora" class="font-bold text-white">130%</span>
-          </div>
-          <input type="range" id="sliderAlturaHora" class="w-full" min="30" max="200" value="130">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Opacidade</span>
-            <span id="valOpacityHora" class="font-bold text-white">100%</span>
-          </div>
-          <input type="range" id="sliderOpacityHora" class="w-full" min="0" max="100" value="100">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Deslocar Horizontal (Nudge)</span>
-            <span id="valNudgeTime" class="font-bold text-white">0px</span>
-          </div>
-          <input type="range" id="sliderNudgeTime" class="w-full" min="-150" max="150" value="0">
-        </div>
-      </div>
-
-      <!-- Seção: Calibração Fina - DIVISORES -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>❘</span> Elemento: Divisores (|)
-        </h3>
-        
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Espessura (Largura)</span>
-            <span id="valLarguraDiv" class="font-bold text-white">25%</span>
-          </div>
-          <input type="range" id="sliderLarguraDiv" class="w-full" min="5" max="300" value="25">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Altura (Espichar)</span>
-            <span id="valAlturaDiv" class="font-bold text-white">57%</span>
-          </div>
-          <input type="range" id="sliderAlturaDiv" class="w-full" min="10" max="250" value="57">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Opacidade</span>
-            <span id="valOpacidadeDivisores" class="font-bold text-white">100%</span>
-          </div>
-          <input type="range" id="sliderOpacidadeDivisores" class="w-full" min="0" max="100" value="100">
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="space-y-1.5">
-            <span class="text-xs text-zinc-500">Deslocar Esquerdo</span>
-            <input type="range" id="sliderNudgeDiv1" class="w-full" min="-150" max="150" value="-45">
-            <div id="valNudgeDiv1" class="text-[10px] text-zinc-400 text-center">-45px</div>
-          </div>
-          <div class="space-y-1.5">
-            <span class="text-xs text-zinc-500">Deslocar Direito</span>
-            <input type="range" id="sliderNudgeDiv2" class="w-full" min="-150" max="150" value="45">
-            <div id="valNudgeDiv2" class="text-[10px] text-zinc-400 text-center">45px</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Seção: Calibração Fina - CLIMA -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>☀️</span> Elemento: Clima / Temperatura
-        </h3>
-        
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Largura (Esticar)</span>
-            <span id="valLarguraClima" class="font-bold text-white">80%</span>
-          </div>
-          <input type="range" id="sliderLarguraClima" class="w-full" min="30" max="200" value="80">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Altura (Espichar)</span>
-            <span id="valAlturaClima" class="font-bold text-white">80%</span>
-          </div>
-          <input type="range" id="sliderAlturaClima" class="w-full" min="30" max="200" value="80">
-        </div>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Opacidade</span>
-            <span id="valOpacityClima" class="font-bold text-white">100%</span>
-          </div>
-          <input type="range" id="sliderOpacityClima" class="w-full" min="0" max="100" value="100">
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div class="space-y-1.5">
-            <span class="text-xs text-zinc-500">Deslocar Ícone</span>
-            <input type="range" id="sliderNudgeClimaIcon" class="w-full" min="-150" max="150" value="0">
-            <div id="valNudgeClimaIcon" class="text-[10px] text-zinc-400 text-center">0px</div>
-          </div>
-          <div class="space-y-1.5">
-            <span class="text-xs text-zinc-500">Deslocar Temp</span>
-            <input type="range" id="sliderNudgeTemp" class="w-full" min="-150" max="150" value="57">
-            <div id="valNudgeTemp" class="text-[10px] text-zinc-400 text-center">57px</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Seção: Calibração de Cores Completa -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>🎨</span> Calibração de Cor Avançada
-        </h3>
-
-        <div class="space-y-2">
-          <label class="text-xs text-zinc-400 block">Modo Cromático</label>
-          <select id="selectModoCor" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-[#CC092F] cursor-pointer">
-            <option value="bradesco">Vermelho Bradesco Oficial (#CC092F)</option>
-            <option value="preto">Preto Absoluto (#000000)</option>
-            <option value="custom" selected>Painel Customizado</option>
-          </select>
-        </div>
-
-        <div id="painelCustomCor" class="space-y-4 border-t border-zinc-900/50 pt-4">
-          <div class="space-y-1.5">
-            <label class="text-xs text-zinc-400 block">Hexadecimal (HEX)</label>
-            <input type="text" id="inputHex" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2 text-xs text-white font-mono uppercase focus:outline-none focus:border-[#CC092F]" value="#CC092F">
-          </div>
-
-          <!-- Sliders RGB -->
-          <div class="space-y-2.5">
-            <span class="text-xs text-zinc-400 block font-bold">Canais RGB</span>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] font-mono"><span>R (Vermelho)</span><span id="valR">204</span></div>
-              <input type="range" id="sliderR" class="w-full accent-red-600" min="0" max="255" value="204">
-            </div>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] font-mono"><span>G (Verde)</span><span id="valG">9</span></div>
-              <input type="range" id="sliderG" class="w-full accent-green-600" min="0" max="255" value="9">
-            </div>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] font-mono"><span>B (Azul)</span><span id="valB">47</span></div>
-              <input type="range" id="sliderB" class="w-full accent-blue-600" min="0" max="255" value="47">
-            </div>
-          </div>
-
-          <!-- Sliders CMYK -->
-          <div class="space-y-2.5 border-t border-zinc-900/50 pt-3">
-            <span class="text-xs text-zinc-400 block font-bold">Canais CMYK (Impressão/Painel)</span>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] font-mono"><span>C (Ciano)</span><span id="valC">0%</span></div>
-              <input type="range" id="sliderC" class="w-full" min="0" max="100" value="0">
-            </div>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] font-mono"><span>M (Magenta)</span><span id="valM">96%</span></div>
-              <input type="range" id="sliderM" class="w-full" min="0" max="100" value="96">
-            </div>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] font-mono"><span>Y (Amarelo)</span><span id="valY">77%</span></div>
-              <input type="range" id="sliderY" class="w-full" min="0" max="100" value="77">
-            </div>
-            <div class="space-y-1">
-              <div class="flex justify-between text-[11px] font-mono"><span>K (Preto)</span><span id="valK">20%</span></div>
-              <input type="range" id="sliderK" class="w-full" min="0" max="100" value="20">
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Seção: Fontes do Sistema -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>🔤</span> Fontes do Sistema
-        </h3>
-
-        <div class="space-y-1.5">
-          <div class="flex justify-between text-xs">
-            <span class="text-zinc-400">Peso da Fonte</span>
-            <span id="valPesoFonte" class="font-bold text-white">500 (Medium)</span>
-          </div>
-          <input type="range" id="sliderPesoFonte" class="w-full" min="300" max="800" step="100" value="500">
-        </div>
-
-        <div class="space-y-2 pt-2 border-t border-zinc-900/50">
-          <label class="text-xs text-zinc-400 block">Subir Várias Fontes (.ttf, .otf, .woff)</label>
-          <div class="relative flex items-center justify-center border border-dashed border-zinc-800 rounded-lg p-4 hover:border-zinc-700 transition-colors bg-zinc-950/50 group">
-            <input type="file" id="fontFileInput" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" multiple accept=".ttf,.otf,.woff,.woff2">
-            <div class="text-center space-y-1 pointer-events-none">
-              <span class="text-xs font-bold text-[#CC092F] group-hover:text-red-400 transition-colors">Selecionar Arquivos</span>
-              <p class="text-[10px] text-zinc-600">Arraste seus pesos de fonte do Bradesco</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <span class="text-[11px] text-zinc-500 font-bold uppercase tracking-wider">Fontes Ativas no Sistema</span>
-          <div id="listaFontesCont" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-
-      <!-- Seção: Opções de Camadas -->
-      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
-        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-          <span>👁️</span> Opções de Camadas
-        </h3>
-
-        <!-- Toggle: Mostrar Data -->
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-zinc-300">Exibir Data</span>
-          <button id="toggleData" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
-            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
-          </button>
-        </div>
-
-        <!-- Toggle: Mostrar Divisores -->
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-zinc-300">Exibir Divisores (|)</span>
-          <button id="toggleDivisores" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
-            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
-          </button>
-        </div>
-
-        <!-- Toggle: Mostrar Ícone do Clima (Solzinho) -->
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-zinc-300">Exibir Ícone do Clima (Solzinho)</span>
-          <button id="toggleIconeClima" class="w-10 h-6 bg-zinc-800 rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
-            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-0"></div>
-          </button>
-        </div>
-
-        <!-- Toggle: Mostrar Temperatura -->
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-zinc-300">Exibir Temperatura</span>
-          <button id="toggleTemp" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
-            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
-          </button>
-        </div>
-
-        <!-- Toggle: Mostrar 'C' do Celsius -->
-        <div class="flex items-center justify-between">
-          <span class="text-xs text-zinc-300">Exibir "C" no Celsius</span>
-          <button id="toggleCelsiusC" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
-            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
-          </button>
-        </div>
-
-        <!-- Toggle: API de Clima Real -->
-        <div class="flex items-center justify-between pt-2 border-t border-zinc-900/50">
-          <div>
-            <span class="text-xs text-zinc-300 block">Sincronizar Clima Real</span>
-            <span class="text-[10px] text-zinc-600 block">Usa coordenadas locais via API</span>
-          </div>
-          <button id="toggleApiClima" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
-            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
-          </button>
-        </div>
-
-        <!-- Clima Manual -->
-        <div id="campoClimaManual" class="space-y-1.5 pt-2">
-          <label class="text-xs text-zinc-400 block">Temperatura Manual (°)</label>
-          <input type="number" id="inputTempManual" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-[#CC092F]" value="21">
-        </div>
-      </div>
-
-      <!-- Botão Resetador do Layout de Show -->
-      <div class="pt-2">
-        <button id="btnResetAll" class="w-full bg-red-950/40 text-red-400 hover:bg-red-900 hover:text-white py-3 rounded-xl border border-red-900/30 font-bold text-xs tracking-wide transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2">
-          <span>🔄</span> RESETAR COORDENADAS DO SHOW
-        </button>
-      </div>
-
-    </div>
-
-    <!-- Rodapé Sutil -->
-    <div class="text-center text-[10px] text-zinc-700 mt-8 border-t border-zinc-900/50 pt-4 leading-relaxed">
-      Feito para o painel de LED do Estúdio Bradesco (Osasco).<br>
-      Aperte <strong>H</strong> a qualquer momento para ocultar as guias e este painel.
-    </div>
-
-  </div>
-
-  <script>
-    // Sistema safeStorage para evitar travamentos de segurança com localStorage bloqueado
-    const safeStorage = {
-      memoryStore: {},
-      getItem(key) {
-        try { return localStorage.getItem(key); } catch (e) { return this.memoryStore[key] || null; }
-      },
-      setItem(key, value) {
-        try { localStorage.setItem(key, value); } catch (e) { this.memoryStore[key] = String(value); }
-      }
-    };
-
-    // Configurações Padrão de Sinal (Calibrado de forma estável idêntica às suas capturas de tela)
-    const defaultState = {
-      modoLivre: false,
-      scaleGrupoX: 1.25,
-      scaleGrupoY: 1.25,
-      opacityGrupo: 100,
-
-      scaleDataX: 80,
-      scaleDataY: 80,
-      opacityData: 100,
-
-      scaleHoraX: 130,
-      scaleHoraY: 130,
-      opacityHora: 100,
-
-      scaleDivX: 25,
-      scaleDivY: 57,
-      opacidadeDivisores: 100,
-
-      scaleClimaX: 80,
-      scaleClimaY: 80,
-      opacityClima: 100,
-      
-      // Desvios das suas capturas de tela enviadas
-      dateX: -57,
-      div1X: -45,
-      timeX: 0,
-      div2X: 45,
-      climaIconX: 0,
-      tempX: 57,
-
-      // Posição Livre
-      posGrupo: { x: 0, y: 0 },
-
-      // Visual / Cores
-      modoCor: 'custom',
-      hexColor: '#CC092F',
-      rgbColor: { r: 204, g: 9, b: 47 },
-      pesoFonte: 500, // Medium (500) conforme solicitado
-
-      // Escala e Enquadramento do Vídeo do Player
-      videoScale: 58, // Fixado em 58% conforme solicitado
-      videoFit: 'contain', // Travado em proporção inteira sem cortes (Contain)
-
-      // Exibição de Camadas
-      exibirData: true,
-      exibirDivisores: true,
-      exibirIconeClima: false, // Solzinho desligado por padrão
-      exibirTemp: true,
-      exibirCelsiusC: true, // "C" de Celsius ligado
-      apiClima: true, // Sincronização automática em Osasco
-      tempManualValue: 21,
-
-      // Timing do Vídeo
-      tempoTela: 15, // 15 segundos exibindo relógio antes do vídeo reiniciar
-
-      // Coordenadas geográficas exatas de Osasco, SP (Matriz Bradesco - Cidade de Deus)
-      lat: -23.5325,
-      lon: -46.7917
-    };
-
-    let state = JSON.parse(JSON.stringify(defaultState));
-    let painelAberto = false;
-    let videoEngineTimer = null;
-    let countdownInterval = null;
-    let countdownTimer = null;
-
-    // Conexão com o Banco de Dados IndexedDB para guardar fontes
-    let db;
-    try {
-      const request = indexedDB.open("BradescoVJFontsDB", 1);
-      request.onupgradeneeded = function(e) {
-        db = e.target.result;
-        if (!db.objectStoreNames.contains("fonts")) {
-          db.createObjectStore("fonts", { keyPath: "id" });
-        }
-      };
-      request.onsuccess = function(e) {
-        db = e.target.result;
-        carregarFontesDoBanco();
-      };
-    } catch (e) {
-      console.warn("Restrições do iframe impediram a inicialização do IndexedDB.");
-    }
-
-    // Inicialização da Página
-    document.addEventListener('DOMContentLoaded', function() {
-      carregarEstadoDoCache();
-      sincronizarControlesDom();
-      aplicarEstadoNaTela();
-      
-      // Loops de atualização do sinal
-      updateRelogio();
-      setInterval(updateRelogio, 1000);
-      
-      fetchClimaReal();
-      setInterval(fetchClimaReal, 300000); // 5 min
-
-      configurarEventosPainel();
-      configurarDragAndDrop();
-
-      // Inicia a transmissão controlada pelo vídeo
-      setTimeout(executarLoopSinal, 1200);
-    });
-
-    // GERENCIADOR DE CICLO DE TRANSMISSÃO (Vídeo 30s -> Fade -> Slide-up Relógio -> Vídeo)
-    const videoContainer = document.getElementById('videoContainer');
-    const painelLed = document.getElementById('painelLed');
-    const instVideo = document.getElementById('instVideo');
-
-    const elementosCascata = [
-      { id: 'colunaData', delay: 150 },
-      { id: 'divisor1', delay: 350 },
-      { id: 'colunaHora', delay: 500 },
-      { id: 'divisor2', delay: 650 },
-      { id: 'colunaClima', delay: 800 }
-    ];
-
-    function executarLoopSinal() {
-      // 1. Limpa as classes de animação de slide-up (Cascata)
-      elementosCascata.forEach(item => {
-        document.getElementById(item.id).classList.remove('active');
-      });
-
-      // 2. Revela o vídeo institucional e dá play (Fade-in suave)
-      setTimeout(() => {
-        videoContainer.style.opacity = '1';
-        instVideo.currentTime = 0;
-        
-        // Garante o play mesmo em navegadores com restrição de autoplay
-        const playPromise = instVideo.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
-            console.log("Clique na tela para destravar o play do navegador.");
-          });
-        }
-      }, 300);
-    }
-
-    // GATILHO INTELIGENTE DE RESET COM CRONÔMETRO REGRESSIVO DE 5s
-    function acionarSincronismoShow() {
-      // Limpa loops e contagens ativas para evitar conflito de sinal
-      if (videoEngineTimer) clearTimeout(videoEngineTimer);
-      if (countdownInterval) clearInterval(countdownInterval);
-      if (countdownTimer) clearTimeout(countdownTimer);
-
-      // Prepara o vídeo e limpa as transições para tela limpa
-      instVideo.pause();
-      instVideo.currentTime = 0;
-      videoContainer.style.opacity = '0';
-      
-      elementosCascata.forEach(item => {
-        document.getElementById(item.id).classList.remove('active');
-      });
-
-      const display = document.getElementById('countdownDisplay');
-      display.style.opacity = '1';
-      
-      let segundos = 5;
-      display.innerText = `SINAL EM ${segundos}s`;
-
-      // Contador de Segundo a Segundo na tela
-      countdownInterval = setInterval(() => {
-        segundos--;
-        if (segundos > 0) {
-          display.innerText = `SINAL EM ${segundos}s`;
-        } else {
-          clearInterval(countdownInterval);
-          display.style.opacity = '0';
-        }
-      }, 1000);
-
-      // Dispara o loop em exatos 5000ms
-      countdownTimer = setTimeout(() => {
-        executarLoopSinal();
-      }, 5000);
-    }
-
-    // Gatilho disparado imediatamente ao final dos 30s de vídeo
-    instVideo.onended = function() {
-      // 3. Esconde o vídeo com fade out suave para mostrar o relógio que está montado atrás dele
-      videoContainer.style.opacity = '0';
-
-      setTimeout(() => {
-        // 4. Aciona o efeito de cascata real (slide-up sequencial com delays de baixo para cima)
-        elementosCascata.forEach(item => {
-          setTimeout(() => {
-            document.getElementById(item.id).classList.add('active');
-          }, item.delay);
-        });
-
-        // 5. Aguarda o tempo configurado (tempoTela) na tela antes de reiniciar o vídeo
-        if (videoEngineTimer) clearTimeout(videoEngineTimer);
-        videoEngineTimer = setTimeout(executarLoopSinal, state.tempoTela * 1000);
-
-      }, 100); // tempo curtíssimo para encaixe limpo do fade de transmissão
-    };
-
-    function salvarEstadoNoCache() {
-      safeStorage.setItem('BradescoState_vj_v6_pro', JSON.stringify(state));
-    }
-
-    function carregarEstadoDoCache() {
-      const cache = safeStorage.getItem('BradescoState_vj_v6_pro');
-      if (cache) {
-        try {
-          const parsed = JSON.parse(cache);
-          state = Object.assign({}, defaultState, parsed);
-        } catch(e) {
-          state = JSON.parse(JSON.stringify(defaultState));
-        }
-      }
-    }
-
-    function sincronizarControlesDom() {
-      // Sliders do Vídeo (Logo)
-      document.getElementById('selectVideoFit').value = state.videoFit;
-      document.getElementById('sliderVideoScale').value = state.videoScale;
-      document.getElementById('valVideoScale').innerText = state.videoScale + '%';
-
-      // Slider do tempo do loop
-      document.getElementById('sliderTempoTela').value = state.tempoTela;
-      document.getElementById('valTempoTela').innerText = state.tempoTela + 's';
-
-      // Sliders do Grupo Geral
-      document.getElementById('sliderLarguraGrupo').value = state.scaleGrupoX * 100;
-      document.getElementById('valLarguraGrupo').innerText = Math.round(state.scaleGrupoX * 100) + '%';
-
-      document.getElementById('sliderAlturaGrupo').value = state.scaleGrupoY * 100;
-      document.getElementById('valAlturaGrupo').innerText = Math.round(state.scaleGrupoY * 100) + '%';
-
-      document.getElementById('sliderOpacityGrupo').value = state.opacityGrupo;
-      document.getElementById('valOpacityGrupo').innerText = state.opacityGrupo + '%';
-
-      // Sliders Data
-      document.getElementById('sliderLarguraData').value = state.scaleDataX;
-      document.getElementById('valLarguraData').innerText = state.scaleDataX + '%';
-      document.getElementById('sliderAlturaData').value = state.scaleDataY;
-      document.getElementById('valAlturaData').innerText = state.scaleDataY + '%';
-      document.getElementById('sliderOpacityData').value = state.opacityData;
-      document.getElementById('valOpacityData').innerText = state.opacityData + '%';
-      document.getElementById('sliderNudgeDate').value = state.dateX;
-      document.getElementById('valNudgeDate').innerText = state.dateX + 'px';
-
-      // Sliders Hora
-      document.getElementById('sliderLarguraHora').value = state.scaleHoraX;
-      document.getElementById('valLarguraHora').innerText = state.scaleHoraX + '%';
-      document.getElementById('sliderAlturaHora').value = state.scaleHoraY;
-      document.getElementById('valAlturaHora').innerText = state.scaleHoraY + '%';
-      document.getElementById('sliderOpacityHora').value = state.opacityHora;
-      document.getElementById('valOpacityHora').innerText = state.opacityHora + '%';
-      document.getElementById('sliderNudgeTime').value = state.timeX;
-      document.getElementById('valNudgeTime').innerText = state.timeX + 'px';
-
-      // Sliders Divisores
-      document.getElementById('sliderLarguraDiv').value = state.scaleDivX;
-      document.getElementById('valLarguraDiv').innerText = state.scaleDivX + '%';
-      document.getElementById('sliderAlturaDiv').value = state.scaleDivY;
-      document.getElementById('valAlturaDiv').innerText = state.scaleDivY + '%';
-      document.getElementById('sliderOpacidadeDivisores').value = state.opacidadeDivisores;
-      document.getElementById('valOpacidadeDivisores').innerText = state.opacidadeDivisores + '%';
-      document.getElementById('sliderNudgeDiv1').value = state.div1X;
-      document.getElementById('valNudgeDiv1').innerText = state.div1X + 'px';
-      document.getElementById('sliderNudgeDiv2').value = state.div2X;
-      document.getElementById('valNudgeDiv2').innerText = state.div2X + 'px';
-
-      // Sliders Clima
-      document.getElementById('sliderLarguraClima').value = state.scaleClimaX;
-      document.getElementById('valLarguraClima').innerText = state.scaleClimaX + '%';
-      document.getElementById('sliderAlturaClima').value = state.scaleClimaY;
-      document.getElementById('valAlturaClima').innerText = state.scaleClimaY + '%';
-      document.getElementById('sliderOpacityClima').value = state.opacityClima;
-      document.getElementById('valOpacityClima').innerText = state.opacityClima + '%';
-      document.getElementById('sliderNudgeClimaIcon').value = state.climaIconX;
-      document.getElementById('valNudgeClimaIcon').innerText = state.climaIconX + 'px';
-      document.getElementById('sliderNudgeTemp').value = state.tempX;
-      document.getElementById('valNudgeTemp').innerText = state.tempX + 'px';
-
-      // Chaves de Ligar/Desligar Camadas
-      setToggleStyle('toggleData', state.exibirData);
-      setToggleStyle('toggleDivisores', state.exibirDivisores);
-      setToggleStyle('toggleIconeClima', state.exibirIconeClima);
-      setToggleStyle('toggleTemp', state.exibirTemp);
-      setToggleStyle('toggleCelsiusC', state.exibirCelsiusC);
-      setToggleStyle('toggleApiClima', state.apiClima);
-
-      // Clima manual
-      document.getElementById('inputTempManual').value = state.tempManualValue;
-
-      // Seletor de cores
-      document.getElementById('selectModoCor').value = state.modoCor;
-      document.getElementById('inputHex').value = state.hexColor.toUpperCase();
-      
-      // Sliders RGB
-      document.getElementById('sliderR').value = state.rgbColor.r;
-      document.getElementById('valR').innerText = state.rgbColor.r;
-      document.getElementById('sliderG').value = state.rgbColor.g;
-      document.getElementById('valG').innerText = state.rgbColor.g;
-      document.getElementById('sliderB').value = state.rgbColor.b;
-      document.getElementById('valB').innerText = state.rgbColor.b;
-
-      // Sliders CMYK
-      const cmyk = rgbToCmyk(state.rgbColor.r, state.rgbColor.g, state.rgbColor.b);
-      document.getElementById('sliderC').value = cmyk.c;
-      document.getElementById('valC').innerText = cmyk.c + '%';
-      document.getElementById('sliderM').value = cmyk.m;
-      document.getElementById('valM').innerText = cmyk.m + '%';
-      document.getElementById('sliderY').value = cmyk.y;
-      document.getElementById('valY').innerText = cmyk.y + '%';
-      document.getElementById('sliderK').value = cmyk.k;
-      document.getElementById('valK').innerText = cmyk.k + '%';
-
-      // Peso da Fonte
-      document.getElementById('sliderPesoFonte').value = state.pesoFonte;
-      document.getElementById('valPesoFonte').innerText = getPesoLabel(state.pesoFonte);
-
-      if (state.modoCor === 'custom') {
-        document.getElementById('painelCustomCor').classList.remove('hidden');
-      } else {
-        document.getElementById('painelCustomCor').classList.add('hidden');
-      }
-    }
-
-    function getPesoLabel(val) {
-      if (val <= 300) return '300 (Light)';
-      if (val <= 400) return '400 (Regular)';
-      if (val <= 500) return '500 (Medium)';
-      if (val <= 600) return '600 (Semibold)';
-      if (val <= 700) return '700 (Bold)';
-      return '800 (Extra Bold)';
-    }
-
-    function aplicarEstadoNaTela() {
-      const root = document.documentElement;
-
-      // Sincronizando variáveis de escala e opacidade CSS Gerais do Grupo
-      root.style.setProperty('--scale-grupo-x', state.scaleGrupoX);
-      root.style.setProperty('--scale-grupo-y', state.scaleGrupoY);
-      root.style.setProperty('--opacity-grupo', state.opacityGrupo / 100);
-
-      // Data Proporções
-      root.style.setProperty('--scale-data-x', state.scaleDataX / 100);
-      root.style.setProperty('--scale-data-y', state.scaleDataY / 100);
-      root.style.setProperty('--opacity-data', state.opacityData / 100);
-
-      // Hora Proporções
-      root.style.setProperty('--scale-hora-x', state.scaleHoraX / 100);
-      root.style.setProperty('--scale-hora-y', state.scaleHoraY / 100);
-      root.style.setProperty('--opacity-hora', state.opacityHora / 100);
-
-      // Divisores Proporções
-      root.style.setProperty('--scale-div-x', state.scaleDivX / 100);
-      root.style.setProperty('--scale-div-y', state.scaleDivY / 100);
-      root.style.setProperty('--opacity-divisores', state.opacidadeDivisores / 100);
-
-      // Clima Proporções
-      root.style.setProperty('--scale-clima-x', state.scaleClimaX / 100);
-      root.style.setProperty('--scale-clima-y', state.scaleClimaY / 100);
-      root.style.setProperty('--opacity-clima', state.opacityClima / 100);
-
-      // Micro-nudging horizontal (Tratado dentro do CSS da cascata)
-      root.style.setProperty('--date-x', state.dateX + 'px');
-      root.style.setProperty('--div1-x', state.div1X + 'px');
-      root.style.setProperty('--time-x', state.timeX + 'px');
-      root.style.setProperty('--div2-x', state.div2X + 'px');
-      root.style.setProperty('--clima-icon-x', state.climaIconX + 'px');
-      root.style.setProperty('--temp-x', state.tempX + 'px');
-
-      // Escala e enquadramento do vídeo
-      root.style.setProperty('--video-scale', state.videoScale / 100);
-      root.style.setProperty('--video-fit', state.videoFit);
-
-      // Peso de fonte
-      root.style.setProperty('--font-weight', state.pesoFonte);
-
-      // Cor de fundo unificada (Para que vídeo, body e display possuam o mesmo vermelho e impeçam o flash preto)
-      let activeColor = '#CC092F';
-      if (state.modoCor === 'bradesco') {
-        activeColor = '#CC092F';
-      } else if (state.modoCor === 'preto') {
-        activeColor = '#000000';
-      } else {
-        activeColor = state.hexColor;
-      }
-      root.style.setProperty('--bg-color', activeColor);
-
-      // Visibilidade das Camadas
-      document.getElementById('colunaData').style.display = 'flex';
-      document.getElementById('colunaClima').style.display = 'flex';
-
-      document.getElementById('dataText').style.display = state.exibirData ? 'block' : 'none';
-      document.getElementById('climaIconContainer').style.display = state.exibirIconeClima ? 'flex' : 'none';
-      document.getElementById('tempText').style.display = state.exibirTemp ? 'flex' : 'none';
-
-      document.getElementById('divisor1').style.display = state.exibirDivisores ? 'block' : 'none';
-      document.getElementById('divisor2').style.display = state.exibirDivisores ? 'block' : 'none';
-
-      // Posicionamento Livre vs Unificado
-      const grupoEl = document.getElementById('grupoElementos');
-      if (state.modoLivre) {
-        document.getElementById('btnModoLivre').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer bg-[#CC092F] text-white shadow-lg";
-        document.getElementById('btnModoAgrupado').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-zinc-400 hover:text-white";
-        grupoEl.classList.add('drag-item');
-        grupoEl.style.transform = `translate(${state.posGrupo.x}px, ${state.posGrupo.y}px) scale(var(--scale-grupo-x), var(--scale-grupo-y))`;
-      } else {
-        document.getElementById('btnModoAgrupado').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer bg-[#CC092F] text-white shadow-lg";
-        document.getElementById('btnModoLivre').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-zinc-400 hover:text-white";
-        grupoEl.classList.remove('drag-item');
-        grupoEl.style.transform = `scale(var(--scale-grupo-x), var(--scale-grupo-y))`;
-      }
-
-      renderTemperatura(state.tempManualValue);
-    }
-
-    function configurarEventosPainel() {
-      document.getElementById('btnEngrenagem').onclick = function() {
-        painelAberto ? fecharPainel() : abrirPainel();
-      };
-
-      // Evento de clique para o gatilho de sinc de palco
-      document.getElementById('btnSincronizar').onclick = acionarSincronismoShow;
-
-      document.getElementById('btnClosePainel').onclick = fecharPainel;
-
-      // Atalho Global Teclado "H"
-      document.addEventListener('keydown', function(e) {
-        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-        if (e.key === 'h' || e.key === 'H') {
-          painelAberto ? fecharPainel() : abrirPainel();
-        }
-      });
-
-      // Modos de Layout
-      document.getElementById('btnModoAgrupado').onclick = function() {
-        state.modoLivre = false;
-        salvarEstadoNoCache();
-        sincronizarControlesDom();
-        aplicarEstadoNaTela();
-      };
-
-      document.getElementById('btnModoLivre').onclick = function() {
-        state.modoLivre = true;
-        salvarEstadoNoCache();
-        sincronizarControlesDom();
-        aplicarEstadoNaTela();
-      };
-
-      // Configuração de Timings
-      setupSlider('sliderTempoTela', 'valTempoTela', 's', function(val) {
-        state.tempoTela = val;
-      });
-
-      // Configuração de Zoom e Ajuste do Vídeo
-      document.getElementById('selectVideoFit').onchange = function(e) {
-        state.videoFit = e.target.value;
-        salvarEstadoNoCache();
-        aplicarEstadoNaTela();
-      };
-      setupSlider('sliderVideoScale', 'valVideoScale', '%', function(val) {
-        state.videoScale = val;
-      });
-
-      // Sliders do Grupo Geral
-      setupSlider('sliderLarguraGrupo', 'valLarguraGrupo', '%', function(val) { state.scaleGrupoX = val / 100; });
-      setupSlider('sliderAlturaGrupo', 'valAlturaGrupo', '%', function(val) { state.scaleGrupoY = val / 100; });
-      setupSlider('sliderOpacityGrupo', 'valOpacityGrupo', '%', function(val) { state.opacityGrupo = val; });
-
-      // Sliders Data
-      setupSlider('sliderLarguraData', 'valLarguraData', '%', function(val) { state.scaleDataX = val; });
-      setupSlider('sliderAlturaData', 'valAlturaData', '%', function(val) { state.scaleDataY = val; });
-      setupSlider('sliderOpacityData', 'valOpacityData', '%', function(val) { state.opacityData = val; });
-      setupSlider('sliderNudgeDate', 'valNudgeDate', 'px', function(val) { state.dateX = val; });
-
-      // Sliders Hora
-      setupSlider('sliderLarguraHora', 'valLarguraHora', '%', function(val) { state.scaleHoraX = val; });
-      setupSlider('sliderAlturaHora', 'valAlturaHora', '%', function(val) { state.scaleHoraY = val; });
-      setupSlider('sliderOpacityHora', 'valOpacityHora', '%', function(val) { state.opacityHora = val; });
-      setupSlider('sliderNudgeTime', 'valNudgeTime', 'px', function(val) { state.timeX = val; });
-
-      // Sliders Divisores
-      setupSlider('sliderLarguraDiv', 'valLarguraDiv', '%', function(val) { state.scaleDivX = val; });
-      setupSlider('sliderAlturaDiv', 'valAlturaDiv', '%', function(val) { state.scaleDivY = val; });
-      setupSlider('sliderOpacidadeDivisores', 'valOpacidadeDivisores', '%', function(val) { state.opacidadeDivisores = val; });
-      setupSlider('sliderNudgeDiv1', 'valNudgeDiv1', 'px', function(val) { state.div1X = val; });
-      setupSlider('sliderNudgeDiv2', 'valNudgeDiv2', 'px', function(val) { state.div2X = val; });
-
-      // Sliders Clima
-      setupSlider('sliderLarguraClima', 'valLarguraClima', '%', function(val) { state.scaleClimaX = val; });
-      setupSlider('sliderAlturaClima', 'valAlturaClima', '%', function(val) { state.scaleClimaY = val; });
-      setupSlider('sliderOpacityClima', 'valOpacityClima', '%', function(val) { state.opacityClima = val; });
-      setupSlider('sliderNudgeClimaIcon', 'valNudgeClimaIcon', 'px', function(val) { state.climaIconX = val; });
-      setupSlider('sliderNudgeTemp', 'valNudgeTemp', 'px', function(val) { state.tempX = val; });
-
-      // Configuração de Camadas (Toggles)
-      setupToggle('toggleData', 'exibirData');
-      setupToggle('toggleDivisores', 'exibirDivisores');
-      setupToggle('toggleIconeClima', 'exibirIconeClima');
-      setupToggle('toggleTemp', 'exibirTemp');
-      setupToggle('toggleCelsiusC', 'exibirCelsiusC');
-      setupToggle('toggleApiClima', 'apiClima', function() {
-        fetchClimaReal();
-      });
-
-      // Entrada Manual de Clima
-      document.getElementById('inputTempManual').oninput = function(e) {
-        state.tempManualValue = parseInt(e.target.value) || 0;
-        salvarEstadoNoCache();
-        aplicarEstadoNaTela();
-      };
-
-      // Peso de Fonte
-      document.getElementById('sliderPesoFonte').oninput = function(e) {
-        state.pesoFonte = parseInt(e.target.value);
-        document.getElementById('valPesoFonte').innerText = getPesoLabel(state.pesoFonte);
-        salvarEstadoNoCache();
-        aplicarEstadoNaTela();
-      };
-
-      // Configuração de Cores
-      document.getElementById('selectModoCor').onchange = function(e) {
-        state.modoCor = e.target.value;
-        if (state.modoCor === 'custom') {
-          document.getElementById('painelCustomCor').classList.remove('hidden');
-        } else {
-          document.getElementById('painelCustomCor').classList.add('hidden');
-        }
-        salvarEstadoNoCache();
-        aplicarEstadoNaTela();
-      };
-
-      configurarConversorCores();
-
-      // Upload de Fontes
-      document.getElementById('fontFileInput').onchange = handleUploadFontes;
-
-      // Botão de Reset
-      document.getElementById('btnResetAll').onclick = function() {
-        state = JSON.parse(JSON.stringify(defaultState));
-        salvarEstadoNoCache();
-        sincronizarControlesDom();
-        aplicarEstadoNaTela();
-      };
-    }
-
-    function abrirPainel() {
-      painelAberto = true;
-      document.getElementById('painelControle').style.transform = 'translateX(0)';
-      document.getElementById('guiasCalibracao').style.opacity = '1';
-    }
-
-    function fecharPainel() {
-      painelAberto = false;
-      document.getElementById('painelControle').style.transform = 'translateX(100%)';
-      document.getElementById('guiasCalibracao').style.opacity = '0';
-    }
-
-    function setupSlider(id, valId, sufixo, callback) {
-      const el = document.getElementById(id);
-      el.oninput = function(e) {
-        const val = parseInt(e.target.value);
-        document.getElementById(valId).innerText = val + sufixo;
-        callback(val);
-        salvarEstadoNoCache();
-        aplicarEstadoNaTela();
-      };
-    }
-
-    function setupToggle(id, prop, extraCallback) {
-      const el = document.getElementById(id);
-      el.onclick = function() {
-        state[prop] = !state[prop];
-        setToggleStyle(id, state[prop]);
-        if (extraCallback) extraCallback();
-        salvarEstadoNoCache();
-        aplicarEstadoNaTela();
-      };
-    }
-
-    function setToggleStyle(id, active) {
-      const el = document.getElementById(id);
-      const thumb = el.firstElementChild;
-      if (active) {
-        el.className = "w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer";
-        thumb.className = "w-4 h-4 bg-white rounded-full transition-transform translate-x-4";
-      } else {
-        el.className = "w-10 h-6 bg-zinc-800 rounded-full p-1 transition-colors focus:outline-none cursor-pointer";
-        thumb.className = "w-4 h-4 bg-white rounded-full transition-transform translate-x-0";
-      }
-    }
-
-    function updateRelogio() {
-      const agora = new Date();
-      const hh = String(agora.getHours()).padStart(2, '0');
-      const mm = String(agora.getMinutes()).padStart(2, '0');
-      const dd = String(agora.getDate()).padStart(2, '0');
-      const mes = String(agora.getMonth() + 1).padStart(2, '0');
-
-      document.getElementById('horaText').innerText = `${hh}:${mm}`;
-      document.getElementById('dataText').innerText = `${dd}/${mes}`;
-    }
-
-    async function fetchClimaReal() {
-      if (!state.apiClima) return;
-      try {
-        // Chamada apontada diretamente para a sede do Bradesco em Osasco, SP (-23.5325, -46.7917)
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.lat}&longitude=${state.lon}&current=temperature_2m,weather_code&timezone=auto`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-
-        const temp = Math.round(data.current.temperature_2m);
-        document.getElementById('inputTempManual').value = temp;
-        state.tempManualValue = temp;
-        
-        renderWeatherIcon(data.current.weather_code);
-        aplicarEstadoNaTela();
-      } catch (e) {
-        console.warn("Falha ao consultar API Open-Meteo. Usando temperatura manual.");
-        renderWeatherIcon(0); // Solzinho padrão
-      }
-    }
-
-    function renderTemperatura(val) {
-      const sufixo = state.exibirCelsiusC ? '°C' : '°';
-      document.getElementById('tempText').innerHTML = `${val}<span id="tempSufixo" class="text-[0.92em] -ml-1 align-super select-none" style="font-weight: var(--font-weight);">${sufixo}</span>`;
-    }
-
-    function renderWeatherIcon(code) {
-      const container = document.getElementById('climaIconContainer');
-      let svg = '';
-      if (code === undefined || code <= 1) {
-        svg = `<svg class="w-[0.95em] h-[0.95em] fill-current" viewBox="0 0 24 24">
-          <circle cx="12" cy="12" r="5" />
-          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>`;
-      } else if (code <= 3) {
-        svg = `<svg class="w-[0.95em] h-[0.95em] fill-current" viewBox="0 0 24 24">
-          <path d="M19.36 15.37A6 6 0 0 0 8 11.5a6.5 6.5 0 1 0-2.5 12.5h13.86a4.5 4.5 0 0 0 0-9z" />
-        </svg>`;
-      } else {
-        svg = `<svg class="w-[0.95em] h-[0.95em] fill-current" viewBox="0 0 24 24">
-          <path d="M19.36 15.37A6 6 0 0 0 8 11.5a6.5 6.5 0 1 0-2.5 12.5h13.86a4.5 4.5 0 0 0 0-9z" />
-          <path d="M8 20v3M12 20v3M16 20v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>`;
-      }
-      container.innerHTML = svg;
-    }
-
-    function configurarConversorCores() {
-      const hexInput = document.getElementById('inputHex');
-      const sliderR = document.getElementById('sliderR');
-      const sliderG = document.getElementById('sliderG');
-      const sliderB = document.getElementById('sliderB');
-
-      // Sliders CMYK
-      const sliderC = document.getElementById('sliderC');
-      const sliderM = document.getElementById('sliderM');
-      const sliderY = document.getElementById('sliderY');
-      const sliderK = document.getElementById('sliderK');
-
-      hexInput.onchange = function(e) {
-        let hex = e.target.value.trim();
-        if (!hex.startsWith('#')) hex = '#' + hex;
-        if (/^#[0-9A-F]{6}$/i.test(hex)) {
-          state.hexColor = hex;
-          const rgb = hexToRgb(hex);
-          state.rgbColor = rgb;
-          sincronizarControlesDom();
-          aplicarEstadoNaTela();
-          salvarEstadoNoCache();
-        }
-      };
-
-      function updateFromRgb() {
-        const r = parseInt(sliderR.value);
-        const g = parseInt(sliderG.value);
-        const b = parseInt(sliderB.value);
-        state.rgbColor = { r, g, b };
-        state.hexColor = rgbToHex(r, g, b);
-        sincronizarControlesDom();
-        aplicarEstadoNaTela();
-        salvarEstadoNoCache();
-      }
-
-      function updateFromCmyk() {
-        const c = parseInt(sliderC.value);
-        const m = parseInt(sliderM.value);
-        const y = parseInt(sliderY.value);
-        const k = parseInt(sliderK.value);
-        const rgb = cmykToRgb(c, m, y, k);
-        state.rgbColor = rgb;
-        state.hexColor = rgbToHex(rgb.r, rgb.g, rgb.b);
-        sincronizarControlesDom();
-        aplicarEstadoNaTela();
-        salvarEstadoNoCache();
-      }
-
-      sliderR.oninput = updateFromRgb;
-      sliderG.oninput = updateFromRgb;
-      sliderB.oninput = updateFromRgb;
-
-      sliderC.oninput = updateFromCmyk;
-      sliderM.oninput = updateFromCmyk;
-      sliderY.oninput = updateFromCmyk;
-      sliderK.oninput = updateFromCmyk;
-    }
-
-    function hexToRgb(hex) {
-      const bigint = parseInt(hex.replace('#', ''), 16);
-      return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
-    }
-
-    function rgbToHex(r, g, b) {
-      return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
-    }
-
-    // Conversão Matemática RGB para CMYK
-    function rgbToCmyk(r, g, b) {
-      let c = 1 - (r / 255);
-      let m = 1 - (g / 255);
-      let y = 1 - (b / 255);
-      let k = Math.min(c, m, y);
-
-      if (k === 1) {
-        return { c: 0, m: 0, y: 0, k: 100 };
-      }
-
-      c = Math.round(((c - k) / (1 - k)) * 100);
-      m = Math.round(((m - k) / (1 - k)) * 100);
-      y = Math.round(((y - k) / (1 - k)) * 100);
-      k = Math.round(k * 100);
-
-      return { c, m, y, k };
-    }
-
-    // Conversão Matemática CMYK para RGB
-    function cmykToRgb(c, m, y, k) {
-      c = c / 100;
-      m = m / 100;
-      y = y / 100;
-      k = k / 100;
-
-      const r = Math.round(255 * (1 - c) * (1 - k));
-      const g = Math.round(255 * (1 - m) * (1 - k));
-      const b = Math.round(255 * (1 - y) * (1 - k));
-
-      return { r, g, b };
-    }
-
-    function configurarDragAndDrop() {
-      let activeItem = null;
-      let offset = { x: 0, y: 0 };
-      const grupoEl = document.getElementById('grupoElementos');
-
-      function startDrag(e, element) {
-        if (!state.modoLivre) return;
-        activeItem = element;
-        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
-
-        const parentRect = document.getElementById('painelLed').getBoundingClientRect();
-        const centerX = parentRect.left + parentRect.width / 2;
-        const centerY = parentRect.top + parentRect.height / 2;
-
-        offset.x = (clientX - centerX) - state.posGrupo.x;
-        offset.y = (clientY - centerY) - state.posGrupo.y;
-        e.preventDefault();
-      }
-
-      function drag(e) {
-        if (!activeItem) return;
-        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
-
-        const parentRect = document.getElementById('painelLed').getBoundingClientRect();
-        const centerX = parentRect.left + parentRect.width / 2;
-        const centerY = parentRect.top + parentRect.height / 2;
-
-        const posX = (clientX - centerX) - offset.x;
-        const posY = (clientY - centerY) - offset.y;
-
-        state.posGrupo = { x: posX, y: posY };
-        grupoEl.style.transform = `translate(${posX}px, ${posY}px) scale(var(--scale-grupo-x), var(--scale-grupo-y))`;
-      }
-
-      function stopDrag() {
-        if (activeItem) {
-          salvarEstadoNoCache();
-          activeItem = null;
-        }
-      }
-
-      grupoEl.addEventListener('mousedown', function(e) { startDrag(e, grupoEl); });
-      window.addEventListener('mousemove', drag);
-      window.addEventListener('mouseup', stopDrag);
-
-      grupoEl.addEventListener('touchstart', function(e) { startDrag(e, grupoEl); });
-      window.addEventListener('touchmove', drag, { passive: false });
-      window.addEventListener('touchend', stopDrag);
-    }
-
-    async function handleUploadFontes(e) {
-      const files = Array.from(e.target.files);
-      if (!files.length) return;
-
-      for (let file of files) {
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          const buffer = evt.target.result;
-          let peso = 400;
-          const nomeLower = file.name.toLowerCase();
-          if (nomeLower.includes('bold') || nomeLower.includes('bd')) peso = 700;
-          if (nomeLower.includes('heavy') || nomeLower.includes('black')) peso = 800;
-          if (nomeLower.includes('light') || nomeLower.includes('lt')) peso = 300;
-          if (nomeLower.includes('medium') || nomeLower.includes('md')) peso = 500;
-
-          const fontId = "vj_font_" + file.name.replace(/[^a-zA-Z0-9]/g, '_');
-          const fontObj = { id: fontId, name: file.name, peso: peso, data: buffer };
-
-          if (db) {
-            const transaction = db.transaction(["fonts"], "readwrite");
-            const store = transaction.objectStore("fonts");
-            store.put(fontObj);
-            transaction.oncomplete = function() {
-              carregarFontesDoBanco();
-            };
-          }
+    <script>
+        // Configuração de Segurança - Altere aqui para a senha desejada
+        const SENHA_CORRETA = 'Br@desco$-!';
+
+        const safeStorage = {
+            getItem: (key) => { try { return localStorage.getItem(key); } catch(e) { return null; } },
+            setItem: (key, val) => { try { localStorage.setItem(key, val); } catch(e) {} }
         };
-        reader.readAsArrayBuffer(file);
-      }
-    }
 
-    function carregarFontesDoBanco() {
-      if (!db) return;
-      const transaction = db.transaction(["fonts"], "readonly");
-      const store = transaction.objectStore("fonts");
-      const requestGetAll = store.getAll();
+        const gatekeeper = document.getElementById('gatekeeper');
+        const appContent = document.getElementById('appContent');
+        const inputSenha = document.getElementById('inputSenha');
+        const btnEntrar = document.getElementById('btnEntrar');
+        const erroSenha = document.getElementById('erroSenha');
 
-      requestGetAll.onsuccess = function() {
-        const fontes = requestGetAll.result;
-        const containerLista = document.getElementById('listaFontesCont');
-        containerLista.innerHTML = '';
-
-        fontes.forEach(font => {
-          const blob = new Blob([font.data], { type: 'font/ttf' });
-          const url = URL.createObjectURL(blob);
-          const newStyle = document.createElement('style');
-          newStyle.appendChild(document.createTextNode(`
-            @font-face {
-              font-family: 'Bradesco Sans';
-              src: url('${url}') format('truetype');
-              font-weight: ${font.peso};
+        function checarAcesso() {
+            if (safeStorage.getItem('vj_autenticado') === 'true') {
+                liberarPainel();
             }
-          `));
-          document.head.appendChild(newStyle);
+        }
 
-          const item = document.createElement('div');
-          item.className = "flex items-center justify-between p-2.5 bg-zinc-950 rounded-lg border border-zinc-900 text-[11px]";
-          item.innerHTML = `
-            <div class="truncate pr-2">
-              <p class="font-bold text-white truncate">${font.name}</p>
-              <p class="text-[9px] text-zinc-500">Peso Associado: ${font.peso}</p>
-            </div>
-            <select class="bg-zinc-900 border border-zinc-800 rounded p-1 text-[10px] text-white focus:outline-none focus:border-[#CC092F]" onchange="alterarPesoFonte('${font.id}', this.value)">
-              <option value="300" ${font.peso === 300 ? 'selected' : ''}>300 (Light)</option>
-              <option value="400" ${font.peso === 400 ? 'selected' : ''}>400 (Regular)</option>
-              <option value="500" ${font.peso === 500 ? 'selected' : ''}>500 (Medium)</option>
-              <option value="600" ${font.peso === 600 ? 'selected' : ''}>600 (Semibold)</option>
-              <option value="700" ${font.peso === 700 ? 'selected' : ''}>700 (Bold)</option>
-              <option value="800" ${font.peso === 800 ? 'selected' : ''}>800 (Heavy)</option>
-            </select>
-          `;
-          containerLista.appendChild(item);
-        });
-      };
-    }
+        function validarSenha() {
+            if (inputSenha.value === SENHA_CORRETA) {
+                safeStorage.setItem('vj_autenticado', 'true');
+                liberarPainel();
+            } else {
+                erroSenha.classList.remove('hidden');
+                inputSenha.value = '';
+                inputSenha.focus();
+            }
+        }
 
-    function alterarPesoFonte(id, novoPeso) {
-      if (!db) return;
-      const transaction = db.transaction(["fonts"], "readwrite");
-      const store = transaction.objectStore("fonts");
-      const requestGet = store.get(id);
-      requestGet.onsuccess = function() {
-        const data = requestGet.result;
-        data.peso = parseInt(novoPeso);
-        store.put(data);
-        transaction.oncomplete = function() {
-          carregarFontesDoBanco();
-          aplicarEstadoNaTela();
+        function liberarPainel() {
+            gatekeeper.classList.remove('opacity-100');
+            gatekeeper.classList.add('opacity-0');
+            setTimeout(() => {
+                gatekeeper.style.display = 'none';
+                appContent.classList.remove('hidden');
+                setTimeout(() => {
+                    appContent.classList.remove('opacity-0');
+                    appContent.classList.add('opacity-100');
+                    
+                    document.body.style.setProperty('--font-weight', state.fontWeight);
+                    IniciarCicloTransmissao();
+                }, 50);
+            }, 500);
+        }
+
+        btnEntrar.onclick = validarSenha;
+        inputSenha.onkeydown = (e) => { if (e.key === 'Enter') validarSenha(); };
+
+        // Estados Operacionais da Transmissão do Estúdio
+        let state = {
+            tempoTela: parseInt(safeStorage.getItem('vj_tempoTela')) || 15,
+            fontWeight: 500
         };
-      };
-    }
-  </script>
+
+        const videoContainer = document.getElementById('videoContainer');
+        const ledDisplay = document.getElementById('ledDisplay');
+        const instVideo = document.getElementById('instVideo');
+        const panelVJ = document.getElementById('panelVJ');
+        const btnResetVJ = document.getElementById('btnResetVJ');
+        const countdownDisplay = document.getElementById('countdownDisplay');
+        const countdownSeconds = document.getElementById('countdownSeconds');
+
+        // Sequência sincronizada de delays da Cascata
+        const animItems = [
+            { id: 'itemData', delay: 100 },
+            { id: 'itemDiv1', delay: 300 },
+            { id: 'itemHora', delay: 450 },
+            { id: 'itemDiv2', delay: 600 },
+            { id: 'itemClima', delay: 750 }
+        ];
+
+        let transmissionTimeout = null;
+        let countdownInterval = null;
+
+        function IniciarCicloTransmissao() {
+            clearTimeout(transmissionTimeout);
+            ledDisplay.classList.remove('opacity-100');
+            ledDisplay.classList.add('opacity-0');
+            
+            animItems.forEach(item => {
+                document.getElementById(item.id).classList.remove('active');
+            });
+
+            setTimeout(() => {
+                videoContainer.classList.remove('opacity-0');
+                videoContainer.classList.add('opacity-100');
+                instVideo.currentTime = 0;
+                instVideo.play().catch(e => console.log("Aguardando interação inicial."));
+            }, 500);
+        }
+
+        instVideo.onended = () => {
+            videoContainer.classList.remove('opacity-100');
+            videoContainer.classList.add('opacity-0');
+
+            setTimeout(() => {
+                ledDisplay.classList.remove('opacity-0');
+                ledDisplay.classList.add('opacity-100');
+
+                animItems.forEach(item => {
+                    setTimeout(() => {
+                        document.getElementById(item.id).classList.add('active');
+                    }, item.delay);
+                });
+
+                transmissionTimeout = setTimeout(() => {
+                    IniciarCicloTransmissao();
+                }, state.tempoTela * 1000);
+
+            }, 400); 
+        };
+
+        // Função de Reset e Contagem Regressiva de Sincronismo (VJ Show)
+        btnResetVJ.onclick = () => {
+            clearTimeout(transmissionTimeout);
+            clearInterval(countdownInterval);
+            
+            instVideo.pause();
+            videoContainer.classList.remove('opacity-100');
+            videoContainer.classList.add('opacity-0');
+            ledDisplay.classList.remove('opacity-100');
+            ledDisplay.classList.add('opacity-0');
+            animItems.forEach(item => document.getElementById(item.id).classList.remove('active'));
+
+            let timeLeft = 5;
+            countdownSeconds.textContent = timeLeft + 's';
+            countdownDisplay.classList.remove('hidden');
+
+            countdownInterval = setInterval(() => {
+                timeLeft--;
+                countdownSeconds.textContent = timeLeft + 's';
+                
+                if (timeLeft <= 0) {
+                    clearInterval(countdownInterval);
+                    countdownDisplay.classList.add('hidden');
+                    IniciarCicloTransmissao();
+                }
+            }, 1000);
+        };
+
+        function updateClock() {
+            const agora = new Date();
+            document.getElementById('txtHora').textContent = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('txtData').textContent = agora.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+        }
+
+        async function fetchWeatherOsasco() {
+            try {
+                const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-23.5325&longitude=-46.7917&current_weather=true');
+                const data = await res.json();
+                if (data && data.current_weather) {
+                    document.getElementById('txtTemp').textContent = Math.round(data.current_weather.temperature);
+                }
+            } catch (e) {
+                console.log("Erro ao buscar clima de Osasco.");
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key.toLowerCase() === 'h') panelVJ.classList.toggle('translate-x-full');
+        });
+        document.getElementById('closePanel').onclick = () => panelVJ.classList.add('translate-x-full');
+        document.getElementById('openPanelBtn').onclick = () => panelVJ.classList.remove('translate-x-full');
+
+        const sliderTempo = document.getElementById('tempoTela');
+        const valTempoText = document.getElementById('valTempoTela');
+        
+        sliderTempo.oninput = (e) => {
+            state.tempoTela = parseInt(e.target.value);
+            valTempoText.textContent = state.tempoTela + 's';
+            safeStorage.setItem('vj_tempoTela', state.tempoTela);
+        };
+
+        sliderTempo.value = state.tempoTela;
+        valTempoText.textContent = state.tempoTela + 's';
+        
+        setInterval(updateClock, 1000);
+        setInterval(fetchWeatherOsasco, 300000);
+        updateClock();
+        fetchWeatherOsasco();
+
+        checarAcesso();
+    </script>
 </body>
 </html>
