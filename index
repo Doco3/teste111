@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel LED VJ Bradesco - Osasco</title>
+  
+  <!-- Tailwind CSS para estilização de alto desempenho de sinal -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    @font-face {
+      font-family: 'Bradesco Sans';
+      src: url('fonte - BradescoSans-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Bradesco Sans';
+      src: url('fonte - BradescoSans-Regular.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    body {
+      font-family: 'Bradesco Sans', 'Inter', -apple-system, sans-serif;
+      overflow: hidden;
+      background-color: #000;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    :root {
+      --bg-color: #CC092F; /* Vermelho Bradesco Oficial PMS 186 */
+      --text-color: #FFFFFF;
+      --font-weight: 500; /* Inicializado em 500 (Medium) conforme solicitado */
+      
+      /* Escalas Gerais do Grupo */
+      --scale-grupo-x: 1.25;
+      --scale-grupo-y: 1.25;
+      --opacity-grupo: 1;
+      
+      /* Escalas individuais de proporção e opacidade */
+      --scale-data-x: 0.8;
+      --scale-data-y: 0.8;
+      --opacity-data: 1;
+
+      --scale-hora-x: 1.3;
+      --scale-hora-y: 1.3;
+      --opacity-hora: 1;
+
+      --scale-clima-x: 0.8;
+      --scale-clima-y: 0.8;
+      --opacity-clima: 1;
+
+      --scale-div-x: 0.25;
+      --scale-div-y: 0.57;
+      --opacity-divisores: 1;
+
+      /* Desvios horizontais (micro-nudging) em pixels */
+      --date-x: -57px;
+      --div1-x: -45px;
+      --time-x: 0px;
+      --div2-x: 45px;
+      --clima-icon-x: 0px;
+      --temp-x: 57px;
+    }
+
+    .painel-led {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      transition: background-color 0.1s ease;
+    }
+
+    /* Cursor de movimentação para VJ */
+    .drag-item {
+      cursor: grab;
+    }
+    .drag-item:active {
+      cursor: grabbing;
+    }
+
+    /* Customização fina de sliders do painel de controle */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #374151;
+      height: 6px;
+      border-radius: 9999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #CC092F;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      transition: background 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #ff2b54;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center relative">
+
+  <div id="painelLed" class="painel-led w-full h-full flex items-center justify-center relative overflow-hidden">
+    
+    <!-- Guias de Calibração Técnica (Ciano) - Apenas visíveis quando o menu estiver aberto -->
+    <div id="guiasCalibracao" class="absolute inset-0 pointer-events-none opacity-0 transition-opacity duration-300 z-10">
+      <!-- Linha Central Vertical -->
+      <div class="absolute left-1/2 top-0 bottom-0 w-[1px] bg-cyan-400 opacity-60"></div>
+      <!-- Linha Central Horizontal -->
+      <div class="absolute top-1/2 left-0 right-0 h-[1px] bg-cyan-400 opacity-60"></div>
+      <!-- Indicador de centro geométrico -->
+      <div class="absolute top-1/2 left-1/2 w-4 h-4 border border-cyan-400 rounded-full transform -translate-x-1/2 -translate-y-1/2 opacity-80"></div>
+    </div>
+
+    <!-- Container do Grupo (Centralizado por padrão com Grid de Tripla Coluna para alinhamento geométrico perfeito) -->
+    <!-- Coluna 1 (Data): Alinhada rigorosamente à direita | Coluna 2 (Relógio): Travado no meio | Coluna 3 (Temperatura): Alinhada à esquerda -->
+    <div id="grupoElementos" class="absolute flex items-center justify-center transition-transform duration-100" style="transform: scale(var(--scale-grupo-x), var(--scale-grupo-y)); opacity: var(--opacity-grupo); font-weight: var(--font-weight);">
+      <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-10 text-[90px] select-none leading-none tracking-tight">
+        
+        <!-- Coluna da Esquerda (Data) - Alinhada rigorosamente à direita com escala e opacidade -->
+        <div id="colunaData" class="flex justify-end items-center transition-opacity" style="transform: translateX(var(--date-x)) scale(var(--scale-data-x), var(--scale-data-y)); transform-origin: right center; opacity: var(--opacity-data);">
+          <span id="dataText" class="whitespace-nowrap">02/07</span>
+        </div>
+
+        <!-- Coluna Central (Relógio com os Divisores) - Simetria Absoluta (Hora 100% no meio da tela) -->
+        <div class="flex items-center gap-x-8">
+          <!-- Divisor 1 -->
+          <span id="divisor1" class="select-none text-[0.85em] transition-opacity" style="transform: translateX(var(--div1-x)) scale(var(--scale-div-x), var(--scale-div-y)); opacity: var(--opacity-divisores);">|</span>
+          
+          <!-- Relógio com escala e opacidade -->
+          <div class="flex items-center justify-center min-w-[2.6em] text-center" style="transform: translateX(var(--time-x)) scale(var(--scale-hora-x), var(--scale-hora-y)); opacity: var(--opacity-hora);">
+            <span id="horaText">08:49</span>
+          </div>
+          
+          <!-- Divisor 2 -->
+          <span id="divisor2" class="select-none text-[0.85em] transition-opacity" style="transform: translateX(var(--div2-x)) scale(var(--scale-div-x), var(--scale-div-y)); opacity: var(--opacity-divisores);">|</span>
+        </div>
+
+        <!-- Coluna da Direita (Clima/Temperatura) - Alinhada rigorosamente à esquerda com escala e opacidade -->
+        <div id="colunaClima" class="flex justify-start items-center gap-x-3" style="transform: translateX(var(--temp-x)) scale(var(--scale-clima-x), var(--scale-clima-y)); transform-origin: left center; opacity: var(--opacity-clima);">
+          <!-- Ícone do Clima (SVG) -->
+          <div id="climaIconContainer" class="flex items-center justify-center" style="transform: translateX(var(--clima-icon-x));">
+            <!-- Inserido dinamicamente pelo JS -->
+          </div>
+          <!-- Temperatura com '°C' imponente de 0.92em coladinho -->
+          <span id="tempText" class="whitespace-nowrap flex items-baseline">
+            19<span id="tempSufixo" class="text-[0.92em] -ml-1 align-super select-none">°</span>
+          </span>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Botão de Configurações (Atraente, mas sutil) -->
+  <button id="btnEngrenagem" class="fixed bottom-6 right-6 z-40 bg-zinc-900/80 text-white p-3.5 rounded-full border border-zinc-800 shadow-2xl hover:bg-zinc-800 transition-all active:scale-95 cursor-pointer select-none opacity-30 hover:opacity-100" title="Configurações (Atalho: H)">
+    <svg class="w-6 h-6 animate-[spin_10s_linear_infinite]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+  </button>
+
+  <div id="painelControle" class="fixed top-0 right-0 h-screen w-[420px] bg-zinc-950/95 border-l border-zinc-900 shadow-[0_0_50px_rgba(0,0,0,0.8)] transform translate-x-full transition-transform duration-300 ease-out z-50 overflow-y-auto p-6 text-zinc-300 scrollbar-thin scrollbar-thumb-zinc-800">
+    
+    <!-- Cabeçalho do Painel -->
+    <div class="flex items-center justify-between border-b border-zinc-900 pb-4 mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-8 bg-[#CC092F] rounded-full"></div>
+        <div>
+          <h2 class="text-lg font-bold text-white tracking-wide">CALIBRAÇÃO DE SINAL</h2>
+          <p class="text-xs text-zinc-500">Painel VJ • Banco Bradesco S.A.</p>
+        </div>
+      </div>
+      <button id="btnClosePainel" class="text-zinc-500 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-zinc-900 cursor-pointer">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="space-y-6">
+      
+      <!-- Seção 1: Modo de Posicionamento -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
+          <span>⚙️</span> Modo de Posicionamento
+        </h3>
+        
+        <div class="flex items-center justify-between p-1 bg-zinc-950 rounded-lg border border-zinc-900">
+          <button id="btnModoAgrupado" class="flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer bg-[#CC092F] text-white shadow-lg">
+            Grupo Unificado
+          </button>
+          <button id="btnModoLivre" class="flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-zinc-400 hover:text-white">
+            Modo Livre (Arrastar)
+          </button>
+        </div>
+        <p class="text-[10px] text-zinc-500 mt-2.5 text-center leading-relaxed">
+          No Modo Livre, você pode arrastar o bloco de forma independente no palco.
+        </p>
+      </div>
+
+      <!-- Seção 2: Tamanhos e Opacidade do Grupo Geral -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>📦</span> Grupo Unificado Geral
+        </h3>
+        
+        <!-- Largura do Grupo (Scale X) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Largura do Grupo (Esticar)</span>
+            <span id="valLarguraGrupo" class="font-bold text-white">125%</span>
+          </div>
+          <input type="range" id="sliderLarguraGrupo" class="w-full" min="30" max="250" value="125">
+        </div>
+
+        <!-- Altura do Grupo (Scale Y) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Altura do Grupo (Espichar)</span>
+            <span id="valAlturaGrupo" class="font-bold text-white">125%</span>
+          </div>
+          <input type="range" id="sliderAlturaGrupo" class="w-full" min="30" max="250" value="125">
+        </div>
+
+        <!-- Opacidade Geral do Grupo -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Opacidade do Grupo</span>
+            <span id="valOpacityGrupo" class="font-bold text-white">100%</span>
+          </div>
+          <input type="range" id="sliderOpacityGrupo" class="w-full" min="0" max="100" value="100">
+        </div>
+      </div>
+
+      <!-- Seção 3: Calibração Fina - DATA -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>📅</span> Elemento: Data
+        </h3>
+        
+        <!-- Largura da Data (Scale X) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Largura (Esticar)</span>
+            <span id="valLarguraData" class="font-bold text-white">80%</span>
+          </div>
+          <input type="range" id="sliderLarguraData" class="w-full" min="30" max="200" value="80">
+        </div>
+
+        <!-- Altura da Data (Scale Y) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Altura (Espichar)</span>
+            <span id="valAlturaData" class="font-bold text-white">80%</span>
+          </div>
+          <input type="range" id="sliderAlturaData" class="w-full" min="30" max="200" value="80">
+        </div>
+
+        <!-- Opacidade da Data -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Opacidade</span>
+            <span id="valOpacityData" class="font-bold text-white">100%</span>
+          </div>
+          <input type="range" id="sliderOpacityData" class="w-full" min="0" max="100" value="100">
+        </div>
+
+        <!-- Desvio Horizontal Data -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Deslocar Horizontal (Nudge)</span>
+            <span id="valNudgeDate" class="font-bold text-white">-57px</span>
+          </div>
+          <input type="range" id="sliderNudgeDate" class="w-full" min="-150" max="150" value="-57">
+        </div>
+      </div>
+
+      <!-- Seção 4: Calibração Fina - RELÓGIO -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>⏰</span> Elemento: Relógio (Hora)
+        </h3>
+        
+        <!-- Largura da Hora (Scale X) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Largura (Esticar)</span>
+            <span id="valLarguraHora" class="font-bold text-white">130%</span>
+          </div>
+          <input type="range" id="sliderLarguraHora" class="w-full" min="30" max="200" value="130">
+        </div>
+
+        <!-- Altura da Hora (Scale Y) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Altura (Espichar)</span>
+            <span id="valAlturaHora" class="font-bold text-white">130%</span>
+          </div>
+          <input type="range" id="sliderAlturaHora" class="w-full" min="30" max="200" value="130">
+        </div>
+
+        <!-- Opacidade da Hora -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Opacidade</span>
+            <span id="valOpacityHora" class="font-bold text-white">100%</span>
+          </div>
+          <input type="range" id="sliderOpacityHora" class="w-full" min="0" max="100" value="100">
+        </div>
+
+        <!-- Desvio Horizontal Hora -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Deslocar Horizontal (Nudge)</span>
+            <span id="valNudgeTime" class="font-bold text-white">0px</span>
+          </div>
+          <input type="range" id="sliderNudgeTime" class="w-full" min="-150" max="150" value="0">
+        </div>
+      </div>
+
+      <!-- Seção 5: Calibração Fina - DIVISORES -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>❘</span> Elemento: Divisores (|)
+        </h3>
+        
+        <!-- Largura/Espessura Divisor (Scale X) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Espessura (Largura)</span>
+            <span id="valLarguraDiv" class="font-bold text-white">25%</span>
+          </div>
+          <input type="range" id="sliderLarguraDiv" class="w-full" min="5" max="300" value="25">
+        </div>
+
+        <!-- Altura Divisor (Scale Y) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Altura (Espichar)</span>
+            <span id="valAlturaDiv" class="font-bold text-white">57%</span>
+          </div>
+          <input type="range" id="sliderAlturaDiv" class="w-full" min="10" max="250" value="57">
+        </div>
+
+        <!-- Opacidade dos Divisores -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Opacidade</span>
+            <span id="valOpacidadeDivisores" class="font-bold text-white">100%</span>
+          </div>
+          <input type="range" id="sliderOpacidadeDivisores" class="w-full" min="0" max="100" value="100">
+        </div>
+
+        <!-- Desvios Horizontais dos Divisores -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <span class="text-xs text-zinc-500">Deslocar Esquerdo</span>
+            <input type="range" id="sliderNudgeDiv1" class="w-full" min="-150" max="150" value="-45">
+            <div id="valNudgeDiv1" class="text-[10px] text-zinc-400 text-center">-45px</div>
+          </div>
+          <div class="space-y-1.5">
+            <span class="text-xs text-zinc-500">Deslocar Direito</span>
+            <input type="range" id="sliderNudgeDiv2" class="w-full" min="-150" max="150" value="45">
+            <div id="valNudgeDiv2" class="text-[10px] text-zinc-400 text-center">45px</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção 6: Calibração Fina - CLIMA -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>☀️</span> Elemento: Clima / Temperatura
+        </h3>
+        
+        <!-- Largura do Clima (Scale X) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Largura (Esticar)</span>
+            <span id="valLarguraClima" class="font-bold text-white">80%</span>
+          </div>
+          <input type="range" id="sliderLarguraClima" class="w-full" min="30" max="200" value="80">
+        </div>
+
+        <!-- Altura do Clima (Scale Y) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Altura (Espichar)</span>
+            <span id="valAlturaClima" class="font-bold text-white">80%</span>
+          </div>
+          <input type="range" id="sliderAlturaClima" class="w-full" min="30" max="200" value="80">
+        </div>
+
+        <!-- Opacidade do Clima -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Opacidade</span>
+            <span id="valOpacityClima" class="font-bold text-white">100%</span>
+          </div>
+          <input type="range" id="sliderOpacityClima" class="w-full" min="0" max="100" value="100">
+        </div>
+
+        <!-- Desvios Horizontais Clima -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1.5">
+            <span class="text-xs text-zinc-500">Deslocar Ícone</span>
+            <input type="range" id="sliderNudgeClimaIcon" class="w-full" min="-150" max="150" value="0">
+            <div id="valNudgeClimaIcon" class="text-[10px] text-zinc-400 text-center">0px</div>
+          </div>
+          <div class="space-y-1.5">
+            <span class="text-xs text-zinc-500">Deslocar Temp</span>
+            <input type="range" id="sliderNudgeTemp" class="w-full" min="-150" max="150" value="57">
+            <div id="valNudgeTemp" class="text-[10px] text-zinc-400 text-center">57px</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção 7: Calibração de Cores Completa -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>🎨</span> Calibração de Cor Avançada
+        </h3>
+
+        <!-- Modo de Cor -->
+        <div class="space-y-2">
+          <label class="text-xs text-zinc-400 block">Modo Cromático</label>
+          <select id="selectModoCor" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2.5 text-xs text-white focus:outline-none focus:border-[#CC092F] cursor-pointer">
+            <option value="bradesco">Vermelho Bradesco Oficial (#CC092F)</option>
+            <option value="preto">Preto Absoluto (#000000)</option>
+            <option value="custom" selected>Painel Customizado</option>
+          </select>
+        </div>
+
+        <!-- Inputs Customizados de Cores -->
+        <div id="painelCustomCor" class="space-y-4 border-t border-zinc-900/50 pt-4">
+          <!-- Campo HEX -->
+          <div class="space-y-1.5">
+            <label class="text-xs text-zinc-400 block">Hexadecimal (HEX)</label>
+            <input type="text" id="inputHex" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2 text-xs text-white font-mono uppercase focus:outline-none focus:border-[#CC092F]" value="#CC092F">
+          </div>
+
+          <!-- Sliders RGB -->
+          <div class="space-y-2.5">
+            <span class="text-xs text-zinc-400 block font-bold">Canais RGB</span>
+            
+            <!-- Red -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span>R (Vermelho)</span>
+                <span id="valR">204</span>
+              </div>
+              <input type="range" id="sliderR" class="w-full accent-red-600" min="0" max="255" value="204">
+            </div>
+
+            <!-- Green -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span>G (Verde)</span>
+                <span id="valG">9</span>
+              </div>
+              <input type="range" id="sliderG" class="w-full accent-green-600" min="0" max="255" value="9">
+            </div>
+
+            <!-- Blue -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span>B (Azul)</span>
+                <span id="valB">47</span>
+              </div>
+              <input type="range" id="sliderB" class="w-full accent-blue-600" min="0" max="255" value="47">
+            </div>
+          </div>
+
+          <!-- Sliders CMYK -->
+          <div class="space-y-2.5 border-t border-zinc-900/50 pt-3">
+            <span class="text-xs text-zinc-400 block font-bold">Canais CMYK</span>
+            
+            <!-- Ciano -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span>C (Ciano)</span>
+                <span id="valC">0%</span>
+              </div>
+              <input type="range" id="sliderC" class="w-full accent-cyan-600" min="0" max="100" value="0">
+            </div>
+
+            <!-- Magenta -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span>M (Magenta)</span>
+                <span id="valM">100%</span>
+              </div>
+              <input type="range" id="sliderM" class="w-full accent-pink-600" min="0" max="100" value="100">
+            </div>
+
+            <!-- Amarelo -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span>Y (Amarelo)</span>
+                <span id="valY">75%</span>
+              </div>
+              <input type="range" id="sliderY" class="w-full accent-yellow-600" min="0" max="100" value="75">
+            </div>
+
+            <!-- Preto -->
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span>K (Preto)</span>
+                <span id="valK">4%</span>
+              </div>
+              <input type="range" id="sliderK" class="w-full accent-zinc-800" min="0" max="100" value="4">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção 8: Fontes do Sistema -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>🔤</span> Fontes do Sistema
+        </h3>
+
+        <!-- Seletor de Peso do CSS -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs">
+            <span class="text-zinc-400">Peso da Fonte</span>
+            <span id="valPesoFonte" class="font-bold text-white">500 (Medium)</span>
+          </div>
+          <input type="range" id="sliderPesoFonte" class="w-full" min="300" max="800" step="100" value="500">
+        </div>
+
+        <!-- Upload de Fontes Personalizadas -->
+        <div class="space-y-2 pt-2 border-t border-zinc-900/50">
+          <label class="text-xs text-zinc-400 block">Subir Várias Fontes (.ttf, .otf, .woff)</label>
+          <div class="relative flex items-center justify-center border border-dashed border-zinc-800 rounded-lg p-4 hover:border-zinc-700 transition-colors bg-zinc-950/50 group">
+            <input type="file" id="fontFileInput" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" multiple accept=".ttf,.otf,.woff,.woff2">
+            <div class="text-center space-y-1 pointer-events-none">
+              <span class="text-xs font-bold text-[#CC092F] group-hover:text-red-400 transition-colors">Selecionar Arquivos</span>
+              <p class="text-[10px] text-zinc-600">Arraste seus pesos de fonte do Bradesco</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de Fontes Carregadas -->
+        <div class="space-y-2">
+          <span class="text-[11px] text-zinc-500 font-bold uppercase tracking-wider">Fontes Ativas no Sistema</span>
+          <div id="listaFontesCont" class="space-y-2 max-h-40 overflow-y-auto pr-1">
+            <!-- Gerado via JavaScript -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção 9: Opções de Camadas -->
+      <div class="bg-zinc-900/40 p-4 rounded-xl border border-zinc-900 space-y-4">
+        <h3 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+          <span>👁️</span> Opções de Camadas
+        </h3>
+
+        <!-- Toggle: Mostrar Data -->
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-zinc-300">Exibir Data</span>
+          <button id="toggleData" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
+            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
+          </button>
+        </div>
+
+        <!-- Toggle: Mostrar Divisores -->
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-zinc-300">Exibir Divisores (|)</span>
+          <button id="toggleDivisores" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
+            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
+          </button>
+        </div>
+
+        <!-- Toggle: Mostrar Ícone do Clima (Solzinho) -->
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-zinc-300">Exibir Ícone do Clima (Solzinho)</span>
+          <button id="toggleIconeClima" class="w-10 h-6 bg-zinc-800 rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
+            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-0"></div>
+          </button>
+        </div>
+
+        <!-- Toggle: Mostrar Temperatura -->
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-zinc-300">Exibir Temperatura</span>
+          <button id="toggleTemp" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
+            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
+          </button>
+        </div>
+
+        <!-- Toggle: Mostrar 'C' do Celsius -->
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-zinc-300">Exibir "C" no Celsius</span>
+          <button id="toggleCelsiusC" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
+            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
+          </button>
+        </div>
+
+        <!-- Toggle: API de Clima Real -->
+        <div class="flex items-center justify-between pt-2 border-t border-zinc-900/50">
+          <div>
+            <span class="text-xs text-zinc-300 block">Sincronizar Clima Real</span>
+            <span class="text-[10px] text-zinc-600 block">Usa coordenadas locais via API</span>
+          </div>
+          <button id="toggleApiClima" class="w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer">
+            <div class="w-4 h-4 bg-white rounded-full transition-transform translate-x-4"></div>
+          </button>
+        </div>
+
+        <!-- Clima Manual -->
+        <div id="campoClimaManual" class="space-y-1.5 pt-2">
+          <label class="text-xs text-zinc-400 block">Temperatura Manual (°)</label>
+          <input type="number" id="inputTempManual" class="w-full bg-zinc-950 border border-zinc-900 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-[#CC092F]" value="19">
+        </div>
+      </div>
+
+      <!-- Botão Resetador do Layout de Show -->
+      <div class="pt-2">
+        <button id="btnResetAll" class="w-full bg-red-950/40 text-red-400 hover:bg-red-900 hover:text-white py-3 rounded-xl border border-red-900/30 font-bold text-xs tracking-wide transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2">
+          <span>🔄</span> RESETAR COORDENADAS DO SHOW
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Rodapé Sutil -->
+    <div class="text-center text-[10px] text-zinc-700 mt-8 border-t border-zinc-900/50 pt-4 leading-relaxed">
+      Feito para o painel de LED do Estúdio Bradesco (Osasco).<br>
+      Aperte <strong>H</strong> a qualquer momento para ocultar as guias e este painel.
+    </div>
+
+  </div>
+
+  <script>
+    // Sistema safeStorage para evitar travamentos de segurança com localStorage bloqueado
+    const safeStorage = {
+      memoryStore: {},
+      getItem(key) {
+        try {
+          return localStorage.getItem(key);
+        } catch (e) {
+          console.warn("safeStorage: usando memória ram para leitura de " + key);
+          return this.memoryStore[key] || null;
+        }
+      },
+      setItem(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (e) {
+          console.warn("safeStorage: usando memória ram para escrita de " + key);
+          this.memoryStore[key] = String(value);
+        }
+      }
+    };
+
+    // Configurações e Estado padrão da Aplicação (Configurações oficiais salvas para sempre!)
+    const defaultState = {
+      modoLivre: false,
+      scaleGrupoX: 1.25,
+      scaleGrupoY: 1.25,
+      opacityGrupo: 100,
+
+      scaleDataX: 80,
+      scaleDataY: 80,
+      opacityData: 100,
+
+      scaleHoraX: 130,
+      scaleHoraY: 130,
+      opacityHora: 100,
+
+      scaleDivX: 25,
+      scaleDivY: 57,
+      opacidadeDivisores: 100,
+
+      scaleClimaX: 80,
+      scaleClimaY: 80,
+      opacityClima: 100,
+      
+      // Micro-nudges das capturas de tela enviadas
+      dateX: -57,
+      div1X: -45,
+      timeX: 0,
+      div2X: 45,
+      climaIconX: 0,
+      tempX: 57,
+
+      // Posição Livre (Arrastar e soltar)
+      posGrupo: { x: 0, y: 0 },
+
+      // Visual / Cores oficiais
+      modoCor: 'custom',
+      hexColor: '#CC092F',
+      rgbColor: { r: 204, g: 9, b: 47 },
+      cmykColor: { c: 0, m: 100, y: 75, k: 4 },
+      pesoFonte: 500, // Inicializado nativamente em Medium (500)
+
+      // Exibição de Camadas salvas conforme screenshot
+      exibirData: true,
+      exibirDivisores: true,
+      exibirIconeClima: false, // Solzinho desligado por padrão
+      exibirTemp: true,
+      exibirCelsiusC: true, // "C" de Celsius ligado por padrão
+      apiClima: true, // Sincronização automática em Osasco ligada por padrão
+      tempManualValue: 19,
+
+      // Coordenadas padrão da API para Osasco, SP (Prédio Sede do Bradesco - Cidade de Deus)
+      lat: -23.5325,
+      lon: -46.7917
+    };
+
+    let state = JSON.parse(JSON.stringify(defaultState));
+    let painelAberto = false;
+
+    // Conexão com o Banco de Dados IndexedDB para guardar fontes de forma persistente e ilimitada
+    let db;
+    try {
+      const request = indexedDB.open("BradescoVJFontsDB", 1);
+      
+      request.onupgradeneeded = function(e) {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains("fonts")) {
+          db.createObjectStore("fonts", { keyPath: "id" });
+        }
+      };
+
+      request.onsuccess = function(e) {
+        db = e.target.result;
+        carregarFontesDoBanco();
+      };
+
+      request.onerror = function() {
+        console.warn("IndexedDB indisponível no ambiente de iframe. Executando em memória temporária.");
+      };
+    } catch (e) {
+      console.warn("Restrições de segurança do iframe impediram a inicialização do IndexedDB.");
+    }
+
+    // Inicialização segura assim que o DOM estiver pronto
+    document.addEventListener('DOMContentLoaded', function() {
+      carregarEstadoDoCache();
+      sincronizarControlesDom();
+      aplicarEstadoNaTela();
+      
+      // Loops de atualização do sinal
+      updateRelogio();
+      setInterval(updateRelogio, 1000);
+      
+      fetchClimaReal();
+      setInterval(fetchClimaReal, 300000); // Sincroniza a cada 5 minutos
+
+      configurarEventosPainel();
+      configurarDragAndDrop();
+    });
+
+    function salvarEstadoNoCache() {
+      safeStorage.setItem('BradescoState_vj_v5_pro', JSON.stringify(state));
+    }
+
+    function carregarEstadoDoCache() {
+      const cache = safeStorage.getItem('BradescoState_vj_v5_pro');
+      if (cache) {
+        try {
+          const parsed = JSON.parse(cache);
+          state = Object.assign({}, defaultState, parsed);
+        } catch(e) {
+          state = JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+    }
+
+    function sincronizarControlesDom() {
+      // Sliders do Grupo Geral
+      document.getElementById('sliderLarguraGrupo').value = state.scaleGrupoX * 100;
+      document.getElementById('valLarguraGrupo').innerText = Math.round(state.scaleGrupoX * 100) + '%';
+
+      document.getElementById('sliderAlturaGrupo').value = state.scaleGrupoY * 100;
+      document.getElementById('valAlturaGrupo').innerText = Math.round(state.scaleGrupoY * 100) + '%';
+
+      document.getElementById('sliderOpacityGrupo').value = state.opacityGrupo;
+      document.getElementById('valOpacityGrupo').innerText = state.opacityGrupo + '%';
+
+      // Sliders Data
+      document.getElementById('sliderLarguraData').value = state.scaleDataX;
+      document.getElementById('valLarguraData').innerText = state.scaleDataX + '%';
+      document.getElementById('sliderAlturaData').value = state.scaleDataY;
+      document.getElementById('valAlturaData').innerText = state.scaleDataY + '%';
+      document.getElementById('sliderOpacityData').value = state.opacityData;
+      document.getElementById('valOpacityData').innerText = state.opacityData + '%';
+      document.getElementById('sliderNudgeDate').value = state.dateX;
+      document.getElementById('valNudgeDate').innerText = state.dateX + 'px';
+
+      // Sliders Hora
+      document.getElementById('sliderLarguraHora').value = state.scaleHoraX;
+      document.getElementById('valLarguraHora').innerText = state.scaleHoraX + '%';
+      document.getElementById('sliderAlturaHora').value = state.scaleHoraY;
+      document.getElementById('valAlturaHora').innerText = state.scaleHoraY + '%';
+      document.getElementById('sliderOpacityHora').value = state.opacityHora;
+      document.getElementById('valOpacityHora').innerText = state.opacityHora + '%';
+      document.getElementById('sliderNudgeTime').value = state.timeX;
+      document.getElementById('valNudgeTime').innerText = state.timeX + 'px';
+
+      // Sliders Divisores
+      document.getElementById('sliderLarguraDiv').value = state.scaleDivX;
+      document.getElementById('valLarguraDiv').innerText = state.scaleDivX + '%';
+      document.getElementById('sliderAlturaDiv').value = state.scaleDivY;
+      document.getElementById('valAlturaDiv').innerText = state.scaleDivY + '%';
+      document.getElementById('sliderOpacidadeDivisores').value = state.opacidadeDivisores;
+      document.getElementById('valOpacidadeDivisores').innerText = state.opacidadeDivisores + '%';
+      document.getElementById('sliderNudgeDiv1').value = state.div1X;
+      document.getElementById('valNudgeDiv1').innerText = state.div1X + 'px';
+      document.getElementById('sliderNudgeDiv2').value = state.div2X;
+      document.getElementById('valNudgeDiv2').innerText = state.div2X + 'px';
+
+      // Sliders Clima
+      document.getElementById('sliderLarguraClima').value = state.scaleClimaX;
+      document.getElementById('valLarguraClima').innerText = state.scaleClimaX + '%';
+      document.getElementById('sliderAlturaClima').value = state.scaleClimaY;
+      document.getElementById('valAlturaClima').innerText = state.scaleClimaY + '%';
+      document.getElementById('sliderOpacityClima').value = state.opacityClima;
+      document.getElementById('valOpacityClima').innerText = state.opacityClima + '%';
+      document.getElementById('sliderNudgeClimaIcon').value = state.climaIconX;
+      document.getElementById('valNudgeClimaIcon').innerText = state.climaIconX + 'px';
+      document.getElementById('sliderNudgeTemp').value = state.tempX;
+      document.getElementById('valNudgeTemp').innerText = state.tempX + 'px';
+
+      // Chaves de Ligar/Desligar Camadas
+      setToggleStyle('toggleData', state.exibirData);
+      setToggleStyle('toggleDivisores', state.exibirDivisores);
+      setToggleStyle('toggleIconeClima', state.exibirIconeClima);
+      setToggleStyle('toggleTemp', state.exibirTemp);
+      setToggleStyle('toggleCelsiusC', state.exibirCelsiusC);
+      setToggleStyle('toggleApiClima', state.apiClima);
+
+      // Clima manual
+      document.getElementById('inputTempManual').value = state.tempManualValue;
+
+      // Seletor de cores
+      document.getElementById('selectModoCor').value = state.modoCor;
+      document.getElementById('inputHex').value = state.hexColor.toUpperCase();
+      
+      // Sliders RGB
+      document.getElementById('sliderR').value = state.rgbColor.r;
+      document.getElementById('valR').innerText = state.rgbColor.r;
+      document.getElementById('sliderG').value = state.rgbColor.g;
+      document.getElementById('valG').innerText = state.rgbColor.g;
+      document.getElementById('sliderB').value = state.rgbColor.b;
+      document.getElementById('valB').innerText = state.rgbColor.b;
+
+      // Sliders CMYK
+      document.getElementById('sliderC').value = state.cmykColor.c;
+      document.getElementById('valC').innerText = state.cmykColor.c + '%';
+      document.getElementById('sliderM').value = state.cmykColor.m;
+      document.getElementById('valM').innerText = state.cmykColor.m + '%';
+      document.getElementById('sliderY').value = state.cmykColor.y;
+      document.getElementById('valY').innerText = state.cmykColor.y + '%';
+      document.getElementById('sliderK').value = state.cmykColor.k;
+      document.getElementById('valK').innerText = state.cmykColor.k + '%';
+
+      // Peso da Fonte
+      document.getElementById('sliderPesoFonte').value = state.pesoFonte;
+      document.getElementById('valPesoFonte').innerText = getPesoLabel(state.pesoFonte);
+
+      if (state.modoCor === 'custom') {
+        document.getElementById('painelCustomCor').classList.remove('hidden');
+      } else {
+        document.getElementById('painelCustomCor').classList.add('hidden');
+      }
+    }
+
+    // Retorna a legenda de cada espessura do CSS
+    function getPesoLabel(val) {
+      if (val <= 300) return '300 (Light)';
+      if (val <= 400) return '400 (Regular)';
+      if (val <= 500) return '500 (Medium)';
+      if (val <= 600) return '600 (Semibold)';
+      if (val <= 700) return '700 (Bold)';
+      return '800 (Extra Bold)';
+    }
+
+    function aplicarEstadoNaTela() {
+      const root = document.documentElement;
+
+      // Sincronizando variáveis de escala e opacidade CSS Gerais do Grupo
+      root.style.setProperty('--scale-grupo-x', state.scaleGrupoX);
+      root.style.setProperty('--scale-grupo-y', state.scaleGrupoY);
+      root.style.setProperty('--opacity-grupo', state.opacityGrupo / 100);
+
+      // Data Proporções
+      root.style.setProperty('--scale-data-x', state.scaleDataX / 100);
+      root.style.setProperty('--scale-data-y', state.scaleDataY / 100);
+      root.style.setProperty('--opacity-data', state.opacityData / 100);
+
+      // Hora Proporções
+      root.style.setProperty('--scale-hora-x', state.scaleHoraX / 100);
+      root.style.setProperty('--scale-hora-y', state.scaleHoraY / 100);
+      root.style.setProperty('--opacity-hora', state.opacityHora / 100);
+
+      // Divisores Proporções
+      root.style.setProperty('--scale-div-x', state.scaleDivX / 100);
+      root.style.setProperty('--scale-div-y', state.scaleDivY / 100);
+      root.style.setProperty('--opacity-divisores', state.opacidadeDivisores / 100);
+
+      // Clima Proporções
+      root.style.setProperty('--scale-clima-x', state.scaleClimaX / 100);
+      root.style.setProperty('--scale-clima-y', state.scaleClimaY / 100);
+      root.style.setProperty('--opacity-clima', state.opacityClima / 100);
+
+      // Micro-nudging horizontal
+      root.style.setProperty('--date-x', state.dateX + 'px');
+      root.style.setProperty('--div1-x', state.div1X + 'px');
+      root.style.setProperty('--time-x', state.timeX + 'px');
+      root.style.setProperty('--div2-x', state.div2X + 'px');
+      root.style.setProperty('--clima-icon-x', state.climaIconX + 'px');
+      root.style.setProperty('--temp-x', state.tempX + 'px');
+
+      // Peso da Fonte herdado globalmente pelo root sem classes conflitantes
+      root.style.setProperty('--font-weight', state.pesoFonte);
+
+      // Modo de Cor Aplicado
+      if (state.modoCor === 'bradesco') {
+        root.style.setProperty('--bg-color', '#CC092F');
+      } else if (state.modoCor === 'preto') {
+        root.style.setProperty('--bg-color', '#000000');
+      } else {
+        root.style.setProperty('--bg-color', state.hexColor);
+      }
+
+      // Visibilidade das Camadas
+      document.getElementById('colunaData').style.display = 'flex';
+      document.getElementById('colunaClima').style.display = 'flex';
+
+      document.getElementById('dataText').style.display = state.exibirData ? 'block' : 'none';
+      document.getElementById('climaIconContainer').style.display = state.exibirIconeClima ? 'flex' : 'none';
+      document.getElementById('tempText').style.display = state.exibirTemp ? 'flex' : 'none';
+
+      // Chave de divisores
+      document.getElementById('divisor1').style.display = state.exibirDivisores ? 'block' : 'none';
+      document.getElementById('divisor2').style.display = state.exibirDivisores ? 'block' : 'none';
+
+      // Posicionamento do Modo de Arrastar (Modo Livre vs Grupo)
+      const grupoEl = document.getElementById('grupoElementos');
+
+      if (state.modoLivre) {
+        document.getElementById('btnModoLivre').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer bg-[#CC092F] text-white shadow-lg";
+        document.getElementById('btnModoAgrupado').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-zinc-400 hover:text-white";
+        
+        grupoEl.classList.add('drag-item');
+        grupoEl.style.transform = `translate(${state.posGrupo.x}px, ${state.posGrupo.y}px) scale(var(--scale-grupo-x), var(--scale-grupo-y))`;
+      } else {
+        document.getElementById('btnModoAgrupado').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer bg-[#CC092F] text-white shadow-lg";
+        document.getElementById('btnModoLivre').className = "flex-1 py-2 text-xs font-bold rounded-md transition-all cursor-pointer text-zinc-400 hover:text-white";
+        
+        grupoEl.classList.remove('drag-item');
+        grupoEl.style.transform = `scale(var(--scale-grupo-x), var(--scale-grupo-y))`;
+      }
+
+      renderTemperatura(state.tempManualValue);
+    }
+
+    function configurarEventosPainel() {
+      // Abre e fecha pelo botão físico da engrenagem
+      document.getElementById('btnEngrenagem').onclick = function() {
+        painelAberto ? fecharPainel() : abrirPainel();
+      };
+
+      document.getElementById('btnClosePainel').onclick = fecharPainel;
+
+      // Atalho Global Teclado "H"
+      document.addEventListener('keydown', function(e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.key === 'h' || e.key === 'H') {
+          painelAberto ? fecharPainel() : abrirPainel();
+        }
+      });
+
+      // Modos de Layout (Agrupado vs Desagrupado)
+      document.getElementById('btnModoAgrupado').onclick = function() {
+        state.modoLivre = false;
+        salvarEstadoNoCache();
+        sincronizarControlesDom();
+        aplicarEstadoNaTela();
+      };
+
+      document.getElementById('btnModoLivre').onclick = function() {
+        state.modoLivre = true;
+        salvarEstadoNoCache();
+        sincronizarControlesDom();
+        aplicarEstadoNaTela();
+      };
+
+      // Sliders de Tamanho Geral do Grupo
+      setupSlider('sliderLarguraGrupo', 'valLarguraGrupo', '%', function(val) {
+        state.scaleGrupoX = val / 100;
+      });
+      setupSlider('sliderAlturaGrupo', 'valAlturaGrupo', '%', function(val) {
+        state.scaleGrupoY = val / 100;
+      });
+      setupSlider('sliderOpacityGrupo', 'valOpacityGrupo', '%', function(val) {
+        state.opacityGrupo = val;
+      });
+
+      // Sliders Data
+      setupSlider('sliderLarguraData', 'valLarguraData', '%', function(val) { state.scaleDataX = val; });
+      setupSlider('sliderAlturaData', 'valAlturaData', '%', function(val) { state.scaleDataY = val; });
+      setupSlider('sliderOpacityData', 'valOpacityData', '%', function(val) { state.opacityData = val; });
+      setupSlider('sliderNudgeDate', 'valNudgeDate', 'px', function(val) { state.dateX = val; });
+
+      // Sliders Hora
+      setupSlider('sliderLarguraHora', 'valLarguraHora', '%', function(val) { state.scaleHoraX = val; });
+      setupSlider('sliderAlturaHora', 'valAlturaHora', '%', function(val) { state.scaleHoraY = val; });
+      setupSlider('sliderOpacityHora', 'valOpacityHora', '%', function(val) { state.opacityHora = val; });
+      setupSlider('sliderNudgeTime', 'valNudgeTime', 'px', function(val) { state.timeX = val; });
+
+      // Sliders Divisores
+      setupSlider('sliderLarguraDiv', 'valLarguraDiv', '%', function(val) { state.scaleDivX = val; });
+      setupSlider('sliderAlturaDiv', 'valAlturaDiv', '%', function(val) { state.scaleDivY = val; });
+      setupSlider('sliderOpacidadeDivisores', 'valOpacidadeDivisores', '%', function(val) { state.opacidadeDivisores = val; });
+      setupSlider('sliderNudgeDiv1', 'valNudgeDiv1', 'px', function(val) { state.div1X = val; });
+      setupSlider('sliderNudgeDiv2', 'valNudgeDiv2', 'px', function(val) { state.div2X = val; });
+
+      // Sliders Clima
+      setupSlider('sliderLarguraClima', 'valLarguraClima', '%', function(val) { state.scaleClimaX = val; });
+      setupSlider('sliderAlturaClima', 'valAlturaClima', '%', function(val) { state.scaleClimaY = val; });
+      setupSlider('sliderOpacityClima', 'valOpacityClima', '%', function(val) { state.opacityClima = val; });
+      setupSlider('sliderNudgeClimaIcon', 'valNudgeClimaIcon', 'px', function(val) { state.climaIconX = val; });
+      setupSlider('sliderNudgeTemp', 'valNudgeTemp', 'px', function(val) { state.tempX = val; });
+
+      // Configuração de Camadas (Toggles)
+      setupToggle('toggleData', 'exibirData');
+      setupToggle('toggleDivisores', 'exibirDivisores');
+      setupToggle('toggleIconeClima', 'exibirIconeClima');
+      setupToggle('toggleTemp', 'exibirTemp');
+      setupToggle('toggleCelsiusC', 'exibirCelsiusC');
+      
+      setupToggle('toggleApiClima', 'apiClima', function() {
+        fetchClimaReal();
+      });
+
+      // Entrada Manual de Clima
+      document.getElementById('inputTempManual').oninput = function(e) {
+        state.tempManualValue = parseInt(e.target.value) || 0;
+        salvarEstadoNoCache();
+        aplicarEstadoNaTela();
+      };
+
+      // Peso de Fonte
+      document.getElementById('sliderPesoFonte').oninput = function(e) {
+        state.pesoFonte = parseInt(e.target.value);
+        document.getElementById('valPesoFonte').innerText = getPesoLabel(state.pesoFonte);
+        salvarEstadoNoCache();
+        aplicarEstadoNaTela();
+      };
+
+      // Configuração do Seletor de Cores
+      document.getElementById('selectModoCor').onchange = function(e) {
+        state.modoCor = e.target.value;
+        if (state.modoCor === 'custom') {
+          document.getElementById('painelCustomCor').classList.remove('hidden');
+        } else {
+          document.getElementById('painelCustomCor').classList.add('hidden');
+        }
+        salvarEstadoNoCache();
+        aplicarEstadoNaTela();
+      };
+
+      configurarConversorCores();
+
+      // Upload de Fontes Corporativas
+      document.getElementById('fontFileInput').onchange = handleUploadFontes;
+
+      // Botão de Reset Geral de Calibração
+      document.getElementById('btnResetAll').onclick = function() {
+        state = JSON.parse(JSON.stringify(defaultState));
+        salvarEstadoNoCache();
+        sincronizarControlesDom();
+        aplicarEstadoNaTela();
+      };
+    }
+
+    function abrirPainel() {
+      painelAberto = true;
+      document.getElementById('painelControle').style.transform = 'translateX(0)';
+      document.getElementById('guiasCalibracao').style.opacity = '1';
+    }
+
+    function fecharPainel() {
+      painelAberto = false;
+      document.getElementById('painelControle').style.transform = 'translateX(100%)';
+      document.getElementById('guiasCalibracao').style.opacity = '0';
+    }
+
+    // Helper para mapear sliders padrão do painel
+    function setupSlider(id, valId, sufixo, callback) {
+      const el = document.getElementById(id);
+      el.oninput = function(e) {
+        const val = parseInt(e.target.value);
+        document.getElementById(valId).innerText = val + sufixo;
+        callback(val);
+        salvarEstadoNoCache();
+        aplicarEstadoNaTela();
+      };
+    }
+
+    // Helper para mapear switches de ligar/desligar camadas
+    function setupToggle(id, prop, extraCallback) {
+      const el = document.getElementById(id);
+      el.onclick = function() {
+        state[prop] = !state[prop];
+        setToggleStyle(id, state[prop]);
+        if (extraCallback) extraCallback();
+        salvarEstadoNoCache();
+        aplicarEstadoNaTela();
+      };
+    }
+
+    function setToggleStyle(id, active) {
+      const el = document.getElementById(id);
+      const thumb = el.firstElementChild;
+      if (active) {
+        el.className = "w-10 h-6 bg-[#CC092F] rounded-full p-1 transition-colors focus:outline-none cursor-pointer";
+        thumb.className = "w-4 h-4 bg-white rounded-full transition-transform translate-x-4";
+      } else {
+        el.className = "w-10 h-6 bg-zinc-800 rounded-full p-1 transition-colors focus:outline-none cursor-pointer";
+        thumb.className = "w-4 h-4 bg-white rounded-full transition-transform translate-x-0";
+      }
+    }
+
+    function updateRelogio() {
+      const agora = new Date();
+      
+      const hh = String(agora.getHours()).padStart(2, '0');
+      const mm = String(agora.getMinutes()).padStart(2, '0');
+      
+      const dd = String(agora.getDate()).padStart(2, '0');
+      const mes = String(agora.getMonth() + 1).padStart(2, '0');
+
+      document.getElementById('horaText').innerText = `${hh}:${mm}`;
+      document.getElementById('dataText').innerText = `${dd}/${mes}`;
+    }
+
+    async function fetchClimaReal() {
+      if (!state.apiClima) return;
+
+      try {
+        // Query de Open-Meteo apontando para as coordenadas oficiais de Osasco, SP (-23.5325, -46.7917)
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.lat}&longitude=${state.lon}&current=temperature_2m,weather_code&timezone=auto`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        const temp = Math.round(data.current.temperature_2m);
+        document.getElementById('inputTempManual').value = temp;
+        state.tempManualValue = temp;
+        
+        renderWeatherIcon(data.current.weather_code);
+        aplicarEstadoNaTela();
+      } catch (e) {
+        console.warn("Falha ao consultar API Open-Meteo. Usando temperatura manual.");
+        renderWeatherIcon(0); // Céu limpo padrão (Solzinho)
+      }
+    }
+
+    function renderTemperatura(val) {
+      const sufixo = state.exibirCelsiusC ? '°C' : '°';
+      document.getElementById('tempText').innerHTML = `${val}<span id="tempSufixo" class="text-[0.92em] -ml-1 align-super select-none" style="font-weight: var(--font-weight);">${sufixo}</span>`;
+    }
+
+    function renderWeatherIcon(code) {
+      const container = document.getElementById('climaIconContainer');
+      let svg = '';
+
+      if (code === undefined || code <= 1) {
+        // Sol / Céu Limpo
+        svg = `<svg class="w-[0.95em] h-[0.95em] fill-current" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" />
+          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+      } else if (code <= 3) {
+        // Nublado
+        svg = `<svg class="w-[0.95em] h-[0.95em] fill-current" viewBox="0 0 24 24">
+          <path d="M19.36 15.37A6 6 0 0 0 8 11.5a6.5 6.5 0 1 0-2.5 12.5h13.86a4.5 4.5 0 0 0 0-9z" />
+        </svg>`;
+      } else {
+        // Chuva / Tempestade
+        svg = `<svg class="w-[0.95em] h-[0.95em] fill-current" viewBox="0 0 24 24">
+          <path d="M19.36 15.37A6 6 0 0 0 8 11.5a6.5 6.5 0 1 0-2.5 12.5h13.86a4.5 4.5 0 0 0 0-9z" />
+          <path d="M8 20v3M12 20v3M16 20v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+      }
+
+      container.innerHTML = svg;
+    }
+
+    function configurarDragAndDrop() {
+      let activeItem = null;
+      let offset = { x: 0, y: 0 };
+
+      const grupoEl = document.getElementById('grupoElementos');
+
+      function startDrag(e, element) {
+        if (!state.modoLivre) return;
+        activeItem = element;
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+        const parentRect = document.getElementById('painelLed').getBoundingClientRect();
+        const centerX = parentRect.left + parentRect.width / 2;
+        const centerY = parentRect.top + parentRect.height / 2;
+
+        offset.x = (clientX - centerX) - state.posGrupo.x;
+        offset.y = (clientY - centerY) - state.posGrupo.y;
+
+        e.preventDefault();
+      }
+
+      function drag(e) {
+        if (!activeItem) return;
+        const clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+        const clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+
+        const parentRect = document.getElementById('painelLed').getBoundingClientRect();
+        const centerX = parentRect.left + parentRect.width / 2;
+        const centerY = parentRect.top + parentRect.height / 2;
+
+        const posX = (clientX - centerX) - offset.x;
+        const posY = (clientY - centerY) - offset.y;
+
+        state.posGrupo = { x: posX, y: posY };
+        grupoEl.style.transform = `translate(${posX}px, ${posY}px) scale(var(--scale-grupo-x), var(--scale-grupo-y))`;
+      }
+
+      function stopDrag() {
+        if (activeItem) {
+          salvarEstadoNoCache();
+          activeItem = null;
+        }
+      }
+
+      // Escutadores de Evento MOUSE
+      grupoEl.addEventListener('mousedown', function(e) { startDrag(e, grupoEl); });
+
+      window.addEventListener('mousemove', drag);
+      window.addEventListener('mouseup', stopDrag);
+
+      // Escutadores de Evento TOUCH
+      grupoEl.addEventListener('touchstart', function(e) { startDrag(e, grupoEl); });
+
+      window.addEventListener('touchmove', drag, { passive: false });
+      window.addEventListener('touchend', stopDrag);
+    }
+
+    function configurarConversorCores() {
+      const hexInput = document.getElementById('inputHex');
+      
+      const sliderR = document.getElementById('sliderR');
+      const sliderG = document.getElementById('sliderG');
+      const sliderB = document.getElementById('sliderB');
+
+      const sliderC = document.getElementById('sliderC');
+      const sliderM = document.getElementById('sliderM');
+      const sliderY = document.getElementById('sliderY');
+      const sliderK = document.getElementById('sliderK');
+
+      // Escutador do HEX com escrita de cache integrada
+      hexInput.onchange = function(e) {
+        let hex = e.target.value.trim();
+        if (!hex.startsWith('#')) hex = '#' + hex;
+        if (/^#[0-9A-F]{6}$/i.test(hex)) {
+          state.hexColor = hex;
+          const rgb = hexToRgb(hex);
+          state.rgbColor = rgb;
+          state.cmykColor = rgbToCmyk(rgb.r, rgb.g, rgb.b);
+          sincronizarControlesDom();
+          aplicarEstadoNaTela();
+          salvarEstadoNoCache();
+        }
+      };
+
+      // Escutadores RGB com salvamento seguro
+      function updateFromRgb() {
+        const r = parseInt(sliderR.value);
+        const g = parseInt(sliderG.value);
+        const b = parseInt(sliderB.value);
+        
+        state.rgbColor = { r, g, b };
+        state.hexColor = rgbToHex(r, g, b);
+        state.cmykColor = rgbToCmyk(r, g, b);
+        
+        sincronizarControlesDom();
+        aplicarEstadoNaTela();
+        salvarEstadoNoCache();
+      }
+
+      sliderR.oninput = updateFromRgb;
+      sliderG.oninput = updateFromRgb;
+      sliderB.oninput = updateFromRgb;
+
+      // Escutadores CMYK com salvamento seguro
+      function updateFromCmyk() {
+        const c = parseInt(sliderC.value);
+        const m = parseInt(sliderM.value);
+        const y = parseInt(sliderY.value);
+        const k = parseInt(sliderK.value);
+
+        state.cmykColor = { c, m, y, k };
+        const rgb = cmykToRgb(c, m, y, k);
+        state.rgbColor = rgb;
+        state.hexColor = rgbToHex(rgb.r, rgb.g, rgb.b);
+
+        sincronizarControlesDom();
+        aplicarEstadoNaTela();
+        salvarEstadoNoCache();
+      }
+
+      sliderC.oninput = updateFromCmyk;
+      sliderM.oninput = updateFromCmyk;
+      sliderY.oninput = updateFromCmyk;
+      sliderK.oninput = updateFromCmyk;
+    }
+
+    // Fórmulas Matemáticas de Cores
+    function hexToRgb(hex) {
+      const bigint = parseInt(hex.replace('#', ''), 16);
+      return {
+        r: (bigint >> 16) & 255,
+        g: (bigint >> 8) & 255,
+        b: bigint & 255
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+    }
+
+    function rgbToCmyk(r, g, b) {
+      let c = 1 - (r / 255);
+      let m = 1 - (g / 255);
+      let y = 1 - (b / 255);
+      let k = Math.min(c, Math.min(m, y));
+
+      if (k === 1) {
+        return { c: 0, m: 0, y: 0, k: 100 };
+      }
+
+      c = Math.round(((c - k) / (1 - k)) * 100);
+      m = Math.round(((m - k) / (1 - k)) * 100);
+      y = Math.round(((y - k) / (1 - k)) * 100);
+      k = Math.round(k * 100);
+
+      return { c, m, y, k };
+    }
+
+    function cmykToRgb(c, m, y, k) {
+      c = c / 100;
+      m = m / 100;
+      y = y / 100;
+      k = k / 100;
+
+      const r = Math.round(255 * (1 - c) * (1 - k));
+      const g = Math.round(255 * (1 - m) * (1 - k));
+      const b = Math.round(255 * (1 - y) * (1 - k));
+
+      return { r, g, b };
+    }
+
+    async function handleUploadFontes(e) {
+      const files = Array.from(e.target.files);
+      if (!files.length) return;
+
+      for (let file of files) {
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          const buffer = evt.target.result;
+          
+          let peso = 400;
+          const nomeLower = file.name.toLowerCase();
+          if (nomeLower.includes('bold') || nomeLower.includes('bd')) peso = 700;
+          if (nomeLower.includes('heavy') || nomeLower.includes('black')) peso = 800;
+          if (nomeLower.includes('light') || nomeLower.includes('lt')) peso = 300;
+          if (nomeLower.includes('medium') || nomeLower.includes('md')) peso = 500;
+
+          const fontId = "vj_font_" + file.name.replace(/[^a-zA-Z0-9]/g, '_');
+          
+          const fontObj = {
+            id: fontId,
+            name: file.name,
+            peso: peso,
+            data: buffer
+          };
+
+          if (db) {
+            const transaction = db.transaction(["fonts"], "readwrite");
+            const store = transaction.objectStore("fonts");
+            store.put(fontObj);
+            
+            transaction.oncomplete = function() {
+              carregarFontesDoBanco();
+            };
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    function carregarFontesDoBanco() {
+      if (!db) return;
+
+      const transaction = db.transaction(["fonts"], "readonly");
+      const store = transaction.objectStore("fonts");
+      const requestGetAll = store.getAll();
+
+      requestGetAll.onsuccess = function() {
+        const fontes = requestGetAll.result;
+        const containerLista = document.getElementById('listaFontesCont');
+        containerLista.innerHTML = '';
+
+        fontes.forEach(font => {
+          const blob = new Blob([font.data], { type: 'font/ttf' });
+          const url = URL.createObjectURL(blob);
+          
+          const newStyle = document.createElement('style');
+          newStyle.appendChild(document.createTextNode(`
+            @font-face {
+              font-family: 'Bradesco Sans';
+              src: url('${url}') format('truetype');
+              font-weight: ${font.peso};
+            }
+          `));
+          document.head.appendChild(newStyle);
+
+          const item = document.createElement('div');
+          item.className = "flex items-center justify-between p-2.5 bg-zinc-950 rounded-lg border border-zinc-900 text-[11px]";
+          item.innerHTML = `
+            <div class="truncate pr-2">
+              <p class="font-bold text-white truncate">${font.name}</p>
+              <p class="text-[9px] text-zinc-500">Peso Associado: ${font.peso}</p>
+            </div>
+            <select class="bg-zinc-900 border border-zinc-800 rounded p-1 text-[10px] text-white focus:outline-none focus:border-[#CC092F]" onchange="alterarPesoFonte('${font.id}', this.value)">
+              <option value="300" ${font.peso === 300 ? 'selected' : ''}>300 (Light)</option>
+              <option value="400" ${font.peso === 400 ? 'selected' : ''}>400 (Regular)</option>
+              <option value="500" ${font.peso === 500 ? 'selected' : ''}>500 (Medium)</option>
+              <option value="600" ${font.peso === 600 ? 'selected' : ''}>600 (Semibold)</option>
+              <option value="700" ${font.peso === 700 ? 'selected' : ''}>700 (Bold)</option>
+              <option value="800" ${font.peso === 800 ? 'selected' : ''}>800 (Heavy)</option>
+            </select>
+          `;
+          containerLista.appendChild(item);
+        });
+      };
+    }
+
+    function alterarPesoFonte(id, novoPeso) {
+      if (!db) return;
+      const transaction = db.transaction(["fonts"], "readwrite");
+      const store = transaction.objectStore("fonts");
+      
+      const requestGet = store.get(id);
+      requestGet.onsuccess = function() {
+        const data = requestGet.result;
+        data.peso = parseInt(novoPeso);
+        store.put(data);
+        
+        transaction.oncomplete = function() {
+          carregarFontesDoBanco();
+          aplicarEstadoNaTela();
+        };
+      };
+    }
+  </script>
+</body>
+</html>
