@@ -81,7 +81,7 @@
             </video>
         </div>
 
-        <!-- CONTAINER DO RELÓGIO DIGITAL INLINE (ATRAZ DO VÍDEO COM FUNDO INTEGRADO) -->
+        <!-- CONTAINER DO RELÓGIO DIGITAL INLINE (ATRAZ DO VÍDEO WITH FUNDO INTEGRADO) -->
         <div id="ledDisplay" class="absolute inset-0 w-full h-full flex items-center justify-center z-0 bg-[#CC092F]">
             <div id="grupoGeral" class="grid grid-cols-[1fr_auto_1fr] items-center justify-center w-full max-w-[90%] mx-auto text-white text-center transition-all duration-300" style="transform: scale(1.25); opacity: 1;">
                 
@@ -472,50 +472,50 @@
         btnEntrar.onclick = validarSenha;
         inputSenha.onkeydown = (e) => { if (e.key === 'Enter') validarSenha(); };
 
-        // Estados Operacionais da Transmissão (Unificados e com persistência de cache)
+        // ESTADOS OPERACIONAIS - COM PREFIXO V2 PARA FORÇAR CLEAN NO SEU LOCAL STORAGE ANTIGO E CARREGAR TUDO ORIGINAL DE VOLTA
         // STREAMING_CHUNK: Declarando as variáveis de estado operacionais da transmissão do estúdio
         let state = {
-            tempoTela: parseInt(safeStorage.getItem('vj_tempoTela')) || 15,
-            modoPosicionamento: safeStorage.getItem('vj_modoPosicionamento') || 'unificado',
+            tempoTela: parseInt(safeStorage.getItem('vj_v2_tempoTela')) || 15,
+            modoPosicionamento: safeStorage.getItem('vj_v2_modoPosicionamento') || 'unificado',
             
-            grupoL: parseInt(safeStorage.getItem('vj_grupoL')) || 125,
-            grupoA: parseInt(safeStorage.getItem('vj_grupoA')) || 125,
-            grupoOp: parseInt(safeStorage.getItem('vj_grupoOp')) || 100,
+            grupoL: parseInt(safeStorage.getItem('vj_v2_grupoL')) || 125,
+            grupoA: parseInt(safeStorage.getItem('vj_v2_grupoA')) || 125,
+            grupoOp: parseInt(safeStorage.getItem('vj_v2_grupoOp')) || 100,
 
-            dataL: parseInt(safeStorage.getItem('vj_dataL')) || 80,
-            dataA: parseInt(safeStorage.getItem('vj_dataA')) || 80,
-            dataOp: parseInt(safeStorage.getItem('vj_dataOp')) || 100,
-            dataNudge: parseInt(safeStorage.getItem('vj_dataNudge')) || -57,
+            dataL: parseInt(safeStorage.getItem('vj_v2_dataL')) || 80,
+            dataA: parseInt(safeStorage.getItem('vj_v2_dataA')) || 80,
+            dataOp: parseInt(safeStorage.getItem('vj_v2_dataOp')) || 100,
+            dataNudge: parseInt(safeStorage.getItem('vj_v2_dataNudge')) || -57,
 
-            horaL: parseInt(safeStorage.getItem('vj_horaL')) || 130,
-            horaA: parseInt(safeStorage.getItem('vj_horaA')) || 130,
-            horaOp: parseInt(safeStorage.getItem('vj_horaOp')) || 100,
-            horaNudge: parseInt(safeStorage.getItem('vj_horaNudge')) || 0,
+            horaL: parseInt(safeStorage.getItem('vj_v2_horaL')) || 130,
+            horaA: parseInt(safeStorage.getItem('vj_v2_horaA')) || 130,
+            horaOp: parseInt(safeStorage.getItem('vj_v2_horaOp')) || 100,
+            horaNudge: parseInt(safeStorage.getItem('vj_v2_horaNudge')) || 0,
 
-            divL: parseInt(safeStorage.getItem('vj_divL')) || 25,
-            divA: parseInt(safeStorage.getItem('vj_divA')) || 57,
-            divOp: parseInt(safeStorage.getItem('vj_divOp')) || 100,
-            divNudgeL: parseInt(safeStorage.getItem('vj_divNudgeL')) || -45,
-            divNudgeR: parseInt(safeStorage.getItem('vj_divNudgeR')) || 45,
+            divL: parseInt(safeStorage.getItem('vj_v2_divL')) || 25,
+            divA: parseInt(safeStorage.getItem('vj_v2_divA')) || 57,
+            divOp: parseInt(safeStorage.getItem('vj_v2_divOp')) || 100,
+            divNudgeL: parseInt(safeStorage.getItem('vj_v2_divNudgeL')) || -45,
+            divNudgeR: parseInt(safeStorage.getItem('vj_v2_divNudgeR')) || 45,
 
-            climaL: parseInt(safeStorage.getItem('vj_climaL')) || 80,
-            climaA: parseInt(safeStorage.getItem('vj_climaA')) || 80,
-            climaOp: parseInt(safeStorage.getItem('vj_climaOp')) || 100,
-            climaNudge: parseInt(safeStorage.getItem('vj_climaNudge')) || 57,
+            climaL: parseInt(safeStorage.getItem('vj_v2_climaL')) || 80,
+            climaA: parseInt(safeStorage.getItem('vj_v2_climaA')) || 80,
+            climaOp: parseInt(safeStorage.getItem('vj_v2_climaOp')) || 100,
+            climaNudge: parseInt(safeStorage.getItem('vj_v2_climaNudge')) || 57,
 
-            bgColor: safeStorage.getItem('vj_bgColor') || '#CC092F',
-            colorR: parseInt(safeStorage.getItem('vj_colorR')) || 204,
-            colorG: parseInt(safeStorage.getItem('vj_colorG')) || 9,
-            colorB: parseInt(safeStorage.getItem('vj_colorB')) || 47,
+            bgColor: safeStorage.getItem('vj_v2_bgColor') || '#CC092F',
+            colorR: parseInt(safeStorage.getItem('vj_v2_colorR')) || 204,
+            colorG: parseInt(safeStorage.getItem('vj_v2_colorG')) || 9,
+            colorB: parseInt(safeStorage.getItem('vj_v2_colorB')) || 47,
 
-            fontWeight: parseInt(safeStorage.getItem('vj_fontWeight')) || 500,
+            fontWeight: parseInt(safeStorage.getItem('vj_v2_fontWeight')) || 500,
 
-            layerData: safeStorage.getItem('vj_layerData') !== 'false',
-            layerDiv: safeStorage.getItem('vj_layerDiv') !== 'false',
-            layerIcon: safeStorage.getItem('vj_layerIcon') === 'true',
-            layerTemp: safeStorage.getItem('vj_layerTemp') !== 'false',
-            layerCelsius: safeStorage.getItem('vj_layerCelsius') !== 'false',
-            layerClimaReal: safeStorage.getItem('vj_layerClimaReal') !== 'false'
+            layerData: safeStorage.getItem('vj_v2_layerData') !== 'false',
+            layerDiv: safeStorage.getItem('vj_v2_layerDiv') !== 'false',
+            layerIcon: safeStorage.getItem('vj_v2_layerIcon') === 'true',
+            layerTemp: safeStorage.getItem('vj_v2_layerTemp') !== 'false',
+            layerCelsius: safeStorage.getItem('vj_v2_layerCelsius') !== 'false',
+            layerClimaReal: safeStorage.getItem('vj_v2_layerClimaReal') !== 'false'
         };
 
         const videoContainer = document.getElementById('videoContainer');
@@ -637,7 +637,7 @@
             grupoGeral.style.transform = `scaleX(${state.grupoL / 100}) scaleY(${state.grupoA / 100})`;
             grupoGeral.style.opacity = state.grupoOp / 100;
 
-            // Elementos individuais
+            // Elementos individuais (Isola variáveis em linha reta para subir perfeito)
             const itemData = document.getElementById('itemData');
             itemData.style.setProperty('--sx', state.dataL / 100);
             itemData.style.setProperty('--sy', state.dataA / 100);
@@ -676,11 +676,11 @@
             document.getElementById('videoContainer').style.backgroundColor = state.bgColor;
             document.getElementById('ledDisplay').style.backgroundColor = state.bgColor;
 
-            // Camadas (Visibilidade)
-            document.getElementById('itemData').style.display = state.layerData ? 'block' : 'none';
-            document.getElementById('itemDiv1').style.display = state.layerDiv ? 'block' : 'none';
-            document.getElementById('itemDiv2').style.display = state.layerDiv ? 'block' : 'none';
-            document.getElementById('itemClima').style.display = state.layerTemp ? 'flex' : 'none';
+            // Camadas (Utilizando .classList.toggle('hidden') para não bugar spans de grid!)
+            document.getElementById('itemData').classList.toggle('hidden', !state.layerData);
+            document.getElementById('itemDiv1').classList.toggle('hidden', !state.layerDiv);
+            document.getElementById('itemDiv2').classList.toggle('hidden', !state.layerDiv);
+            document.getElementById('itemClima').classList.toggle('hidden', !state.layerTemp);
 
             // Atualização dos Inputs na Tela
             document.getElementById('tempoTela').value = state.tempoTela;
@@ -765,7 +765,7 @@
             }
         }
 
-        // BINDING DE TODOS OS EVENTOS DE CALIBRAÇÃO (CATCH DE DADOS EM TEMPO REAL)
+        // BINDING DE TODOS OS EVENTOS DE CALIBRAÇÃO (CATCH DE DADOS EM TEMPO REAL COM PREFIXO V2)
         // STREAMING_CHUNK: Vinculando os escutadores de alteração de range para persistência em localStorage
         const sliders = [
             { id: 'tempoTela', key: 'tempoTela' },
@@ -798,12 +798,12 @@
         sliders.forEach(slider => {
             document.getElementById(slider.id).oninput = (e) => {
                 state[slider.key] = parseInt(e.target.value);
-                safeStorage.setItem(`vj_${slider.key}`, state[slider.key]);
+                safeStorage.setItem(`vj_v2_${slider.key}`, state[slider.key]);
                 
                 // Sincronia de RGB para HEX
                 if (slider.key === 'colorR' || slider.key === 'colorG' || slider.key === 'colorB') {
                     state.bgColor = rgbToHex(state.colorR, state.colorG, state.colorB);
-                    safeStorage.setItem('vj_bgColor', state.bgColor);
+                    safeStorage.setItem('vj_v2_bgColor', state.bgColor);
                 }
 
                 applyState();
@@ -823,7 +823,7 @@
         checkboxes.forEach(chk => {
             document.getElementById(chk.id).onchange = (e) => {
                 state[chk.key] = e.target.checked;
-                safeStorage.setItem(`vj_${chk.key}`, state[chk.key]);
+                safeStorage.setItem(`vj_v2_${chk.key}`, state[chk.key]);
                 applyState();
                 if (chk.key === 'layerClimaReal') fetchWeatherOsasco();
             };
@@ -839,10 +839,10 @@
                 state.colorG = rgb.g;
                 state.colorB = rgb.b;
 
-                safeStorage.setItem('vj_bgColor', state.bgColor);
-                safeStorage.setItem('vj_colorR', state.colorR);
-                safeStorage.setItem('vj_colorG', state.colorG);
-                safeStorage.setItem('vj_colorB', state.colorB);
+                safeStorage.setItem('vj_v2_bgColor', state.bgColor);
+                safeStorage.setItem('vj_v2_colorR', state.colorR);
+                safeStorage.setItem('vj_v2_colorG', state.colorG);
+                safeStorage.setItem('vj_v2_colorB', state.colorB);
                 
                 applyState();
             }
@@ -856,10 +856,10 @@
                 state.colorG = 9;
                 state.colorB = 47;
 
-                safeStorage.setItem('vj_bgColor', state.bgColor);
-                safeStorage.setItem('vj_colorR', state.colorR);
-                safeStorage.setItem('vj_colorG', state.colorG);
-                safeStorage.setItem('vj_colorB', state.colorB);
+                safeStorage.setItem('vj_v2_bgColor', state.bgColor);
+                safeStorage.setItem('vj_v2_colorR', state.colorR);
+                safeStorage.setItem('vj_v2_colorG', state.colorG);
+                safeStorage.setItem('vj_v2_colorB', state.colorB);
                 
                 applyState();
             }
@@ -885,13 +885,13 @@
 
         btnUnificado.onclick = () => {
             state.modoPosicionamento = 'unificado';
-            safeStorage.setItem('vj_modoPosicionamento', 'unificado');
+            safeStorage.setItem('vj_v2_modoPosicionamento', 'unificado');
             applyState();
         };
 
         btnLivre.onclick = () => {
             state.modoPosicionamento = 'livre';
-            safeStorage.setItem('vj_modoPosicionamento', 'livre');
+            safeStorage.setItem('vj_v2_modoPosicionamento', 'livre');
             applyState();
         };
 
@@ -933,8 +933,8 @@
             document.removeEventListener('touchend', stopDrag);
             
             if (draggingElement) {
-                safeStorage.setItem(`vj_drag_${draggingElement.id}_x`, draggingElement.dataset.x);
-                safeStorage.setItem(`vj_drag_${draggingElement.id}_y`, draggingElement.dataset.y);
+                safeStorage.setItem(`vj_v2_drag_${draggingElement.id}_x`, draggingElement.dataset.x);
+                safeStorage.setItem(`vj_v2_drag_${draggingElement.id}_y`, draggingElement.dataset.y);
             }
             draggingElement = null;
         }
@@ -945,8 +945,8 @@
                 el.style.cursor = 'move';
                 
                 // Carrega posições salvas
-                const savedX = safeStorage.getItem(`vj_drag_${item.id}_x`) || '0';
-                const savedY = safeStorage.getItem(`vj_drag_${item.id}_y`) || '0';
+                const savedX = safeStorage.getItem(`vj_v2_drag_${item.id}_x`) || '0';
+                const savedY = safeStorage.getItem(`vj_v2_drag_${item.id}_y`) || '0';
                 el.dataset.x = savedX;
                 el.dataset.y = savedY;
                 
